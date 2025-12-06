@@ -16,9 +16,11 @@ import re
 import threading
 import subprocess
 import os
+import asyncio
 
 from scrapers.cuevana_scraper import CuevanaScraper
 from scrapers.embed69_scraper import Embed69Scraper
+from anti_detect_scraper import AntiDetectScraper
 
 app = Flask(__name__)
 
@@ -1331,6 +1333,86 @@ def extract_direct_batch():
             except:
                 pass
         print("========= FIN DE PETICIÓN EN LOTE =========\n")
+
+async def extract_direct_link_anti_detect(embed_url: str, server_name: str) -> dict:
+    """
+    Extrae enlace directo usando anti-detection extremo con Playwright
+    """
+    scraper = AntiDetectScraper(headless=True, debug=True)
+    
+    try:
+        await scraper.init_browser()
+        m3u8_urls, metadata = await scraper.extract_m3u8_from_page(embed_url)
+        
+        if m3u8_urls:
+            mp4_urls = [u for u in m3u8_urls if '.mp4' in u.lower()]
+            best_url = mp4_urls[0] if mp4_urls else m3u8_urls[0]
+            
+            video_type = 'mp4' if '.mp4' in best_url.lower() else 'm3u8'
+            
+            cookies = await scraper.context.cookies()
+            referer = scraper.page.url
+            origin = f"{urlparse(embed_url).scheme}://{urlparse(embed_url).netloc}"
+            
+            return {
+                'status': 'success',
+                'direct_link': best_url,
+                'type': video_type,
+                'server': server_name,
+                'referer': referer,
+                'origin': origin,
+                'cookies': cookies,
+                'all_links': [{'url': u, 'type': 'mp4' if '.mp4' in u else 'm3u8'} for u in m3u8_urls],
+                'note': 'Extraido con anti-deteccion avanzada (Playwright)'
+            }
+        else:
+            return {
+                'status': 'error',
+                'message': 'No se encontro video (posible proteccion anti-bot activa)',
+                'server': server_name
+            }
+    
+    except Exception as e:
+        return {
+            'status': 'error',
+            'message': f'Error: {str(e)}',
+            'server': server_name
+        }
+    finally:
+        await scraper.close()
+
+
+@app.route('/extract_direct_antidetect', methods=['POST'])
+def extract_direct_antidetect():
+    """
+    Extrae el enlace directo usando anti-deteccion avanzada con Playwright.
+    Bypass para sitios con protecciones anti-bot extremas.
+    """
+    print("\n========= NUEVA PETICION DE EXTRACCION CON ANTI-DETECCION =========")
+    
+    embed_url = request.form.get('embed_url')
+    server_name = request.form.get('server_name', 'unknown')
+    
+    print(f"--- [DEBUG] Usando ANTI-DETECTION mode para: {embed_url} ---")
+    
+    if not embed_url:
+        return jsonify({'status': 'error', 'message': 'URL del embed es obligatoria.'})
+    
+    try:
+        result = asyncio.run(extract_direct_link_anti_detect(embed_url, server_name))
+        print(f"--- [DEBUG] Resultado anti-detection: {result} ---")
+        return jsonify(result)
+    
+    except Exception as e:
+        print(f"--- [DEBUG] ERROR en anti-detection: {e} ---")
+        return jsonify({
+            'status': 'error',
+            'message': f'Error en anti-detection: {str(e)}',
+            'server': server_name
+        })
+    finally:
+        print("========= FIN DE PETICION ANTI-DETECTION =========\n")
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
