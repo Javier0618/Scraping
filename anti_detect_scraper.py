@@ -490,11 +490,76 @@ class AntiDetectScraper:
                     sources.push(window.hls.url);
                 }
                 
-                return sources.filter(s => s && (s.includes('.m3u8') || s.includes('.mpd') || s.includes('.mp4')));
+                // StreamWish specific: check for file variable or sources array
+                if (typeof file !== 'undefined') sources.push(file);
+                if (typeof source !== 'undefined') sources.push(source);
+                if (typeof videoUrl !== 'undefined') sources.push(videoUrl);
+                if (typeof m3u8url !== 'undefined') sources.push(m3u8url);
+                
+                // Check jwplayer setup object
+                if (window.jwplayerOptions && window.jwplayerOptions.file) {
+                    sources.push(window.jwplayerOptions.file);
+                }
+                
+                // Look for sources in scripts
+                const scripts = document.querySelectorAll('script');
+                scripts.forEach(script => {
+                    const text = script.textContent || script.innerText || '';
+                    const fileMatch = text.match(/file\s*[:=]\s*["']([^"']+\.m3u8[^"']*)/i);
+                    if (fileMatch) sources.push(fileMatch[1]);
+                    const sourceMatch = text.match(/source\s*[:=]\s*["']([^"']+\.m3u8[^"']*)/i);
+                    if (sourceMatch) sources.push(sourceMatch[1]);
+                    const srcMatch = text.match(/src\s*[:=]\s*["']([^"']+\.m3u8[^"']*)/i);
+                    if (srcMatch) sources.push(srcMatch[1]);
+                });
+                
+                // Normalize URLs (fix escaped slashes from JS)
+                const normalizeUrl = (url) => {
+                    if (!url) return url;
+                    return url.replace(/\\\//g, '/').replace(/\\\\/g, '\\');
+                };
+                
+                return sources
+                    .filter(s => s && (s.includes('.m3u8') || s.includes('.mpd') || s.includes('.mp4')))
+                    .map(normalizeUrl);
             }
         """)
         
         m3u8_urls.extend(dom_sources)
+        
+        # Also search in page source for packed/obfuscated URLs
+        page_source = await self.page.content()
+        
+        # Common patterns for streamwish/filemoon/vidhide
+        patterns = [
+            r'file\s*[:=]\s*["\']([^"\']+\.m3u8[^"\']*)',
+            r'source\s*[:=]\s*["\']([^"\']+\.m3u8[^"\']*)',
+            r'src\s*[:=]\s*["\']([^"\']+\.m3u8[^"\']*)',
+            r'sources\s*:\s*\[\s*\{\s*file\s*:\s*["\']([^"\']+)',
+            r'https?://[^\s"\'\<\>]+\.m3u8[^\s"\'\<\>]*',
+            r'https?://[^\s"\'\<\>]+master\.txt[^\s"\'\<\>]*',
+            r'https?://[^\s"\'\<\>]+index\.txt[^\s"\'\<\>]*',
+        ]
+        
+        for pattern in patterns:
+            matches = re.findall(pattern, page_source, re.IGNORECASE)
+            for match in matches:
+                if match and 'http' in match.lower():
+                    m3u8_urls.append(match)
+        
+        # Normalize URLs: fix escaped slashes and remove duplicates
+        def normalize_url(url):
+            if not url:
+                return url
+            # Fix escaped slashes from JavaScript
+            url = url.replace('\\/', '/')
+            url = url.replace('\\\\', '\\')
+            # Remove trailing backslashes
+            url = url.rstrip('\\')
+            return url
+        
+        m3u8_urls = [normalize_url(u) for u in m3u8_urls if u]
+        # Unique URLs
         m3u8_urls = list(set(m3u8_urls))
         
         storage_data = await self.page.evaluate("""
@@ -511,6 +576,8 @@ class AntiDetectScraper:
         """)
         
         storage_m3u8 = re.findall(r'https?://[^\s\'"]+\.m3u8[^\s\'"]*', storage_data)
+        # Normalize storage URLs as well
+        storage_m3u8 = [normalize_url(u) for u in storage_m3u8 if u]
         m3u8_urls.extend(storage_m3u8)
         m3u8_urls = list(set(m3u8_urls))
         

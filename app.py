@@ -1239,17 +1239,34 @@ def search_tmdb():
 def extract_direct():
     """
     Extrae el enlace directo .mp4 o .m3u8 de un enlace de servidor embed.
+    Ahora con fallback automático a anti-detección si el método normal falla.
     """
     print("\n========= NUEVA PETICIÓN DE EXTRACCIÓN DIRECTA =========")
     
     embed_url = request.form.get('embed_url')
     server_name = request.form.get('server_name', 'unknown')
     prefer_mp4 = request.form.get('prefer_mp4', 'true').lower() == 'true'
+    use_antidetect = request.form.get('use_antidetect', 'false').lower() == 'true'
     
     print(f"--- [DEBUG] Embed URL: {embed_url}, Server: {server_name}, Prefer MP4: {prefer_mp4} ---")
     
     if not embed_url:
         return jsonify({'status': 'error', 'message': 'URL del embed es obligatoria.'})
+    
+    # Si el usuario pidió anti-detección directamente, usarla
+    if use_antidetect:
+        print("--- [DEBUG] Usando anti-detección por solicitud del usuario ---")
+        try:
+            result = asyncio.run(extract_direct_link_anti_detect(embed_url, server_name))
+            print(f"--- [DEBUG] Resultado anti-detection: {result} ---")
+            return jsonify(result)
+        except Exception as e:
+            print(f"--- [DEBUG] ERROR en anti-detection: {e} ---")
+            return jsonify({
+                'status': 'error',
+                'message': f'Error en anti-detection: {str(e)}',
+                'server': server_name
+            })
     
     driver = None
     
@@ -1260,6 +1277,28 @@ def extract_direct():
         result = extract_direct_link_improved(driver, embed_url, server_name, prefer_mp4)
         
         print(f"--- [DEBUG] Resultado de extracción directa: {result} ---")
+        
+        # Si el método normal falló, intentar con anti-detección automáticamente
+        if result.get('status') == 'error' and 'anti-scraping' in result.get('message', '').lower():
+            print("--- [DEBUG] Método normal falló, intentando con anti-detección ---")
+            if driver:
+                try:
+                    driver.quit()
+                except:
+                    pass
+                driver = None
+            
+            try:
+                anti_result = asyncio.run(extract_direct_link_anti_detect(embed_url, server_name))
+                print(f"--- [DEBUG] Resultado anti-detection fallback: {anti_result} ---")
+                if anti_result.get('status') == 'success':
+                    return jsonify(anti_result)
+                else:
+                    result['note'] = 'Se intentó anti-detección pero también falló. El servidor puede tener protección muy fuerte.'
+            except Exception as e:
+                print(f"--- [DEBUG] Error en fallback anti-detection: {e} ---")
+                result['note'] = f'Se intentó anti-detección pero falló: {str(e)}'
+        
         return jsonify(result)
         
     except Exception as e:
