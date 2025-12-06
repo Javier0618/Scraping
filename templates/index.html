@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scraper - Link Embed - TMDB</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #7c3aed 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #7c3aed 0%, #764ba2 100%);
+            padding: 1.5rem 2rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+        
+        .header p {
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 1rem;
+            margin: 0;
+        }
+        
+        .header a {
+            color: white;
+            text-decoration: underline;
+        }
+        
+        .main-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        
+        .container { 
+            background: white;
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .search-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .search-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin: 0;
+        }
+        
+        .search-description {
+            color: #6b7280;
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+            line-height: 1.5;
+        }
+        
+        .form-group { 
+            margin-bottom: 1.5rem;
+        }
+        
+        label { 
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+            font-size: 0.95rem;
+        }
+        
+        input[type="text"], input[type="number"], select { 
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.2s;
+            background: #f9fafb;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #7c3aed;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+        }
+        
+        .content-type-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .content-type-group label {
+            flex: 1;
+            margin: 0;
+        }
+        
+        .content-type-group select {
+            padding: 0.875rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            background: #f9fafb;
+            cursor: pointer;
+        }
+        
+        .extraction-options {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: #f9fafb;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+            display: none;
+        }
+        
+        .extraction-options.visible {
+            display: block;
+        }
+        
+        .extraction-options h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 1rem;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+        
+        .radio-option:hover {
+            background: white;
+        }
+        
+        .radio-option input[type="radio"], .radio-option input[type="checkbox"] {
+            margin-top: 0.25rem;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #7c3aed;
+        }
+        
+        .radio-option label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: 400;
+            color: #374151;
+            flex: 1;
+        }
+        
+        .season-episode-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .season-range-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .field-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .field-group label {
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+            color: #6b7280;
+        }
+        
+        .field-group input {
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+        
+        .providers-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 2px solid #f3f4f6;
+        }
+        
+        .providers-section h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 1rem;
+        }
+        
+        .providers-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .provider-tab {
+            padding: 0.5rem 1.25rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #6b7280;
+            transition: all 0.2s;
+        }
+        
+        .provider-tab.active {
+            background: #1f2937;
+            color: white;
+            border-color: #1f2937;
+        }
+        
+        .providers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .provider-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .provider-checkbox input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #7c3aed;
+        }
+        
+        .provider-checkbox label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: 400;
+            color: #4b5563;
+        }
+        
+        .provider-note {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            background: #f9fafb;
+            border-radius: 8px;
+            color: #6b7280;
+            font-size: 0.875rem;
+            font-style: italic;
+        }
+        
+        button { 
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.125rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        #results { 
+            margin-top: 2rem;
+        }
+        
+        .result-block { 
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            padding: 1.5rem;
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .result-block h3 { 
+            margin: 0 0 1rem 0;
+            color: #7c3aed;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        
+        .result-block h4 {
+            margin: 1rem 0 0.5rem 0;
+            color: #4b5563;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .result-block h5 {
+            margin: 1rem 0 0.5rem 0;
+            color: #4b5563;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        
+        .result-block ol { 
+            padding-left: 20px;
+            margin: 0.5rem 0;
+        }
+        
+        .result-block li {
+            margin: 0.5rem 0;
+            line-height: 1.6;
+        }
+        
+        .result-block a {
+            color: #7c3aed;
+            text-decoration: none;
+            word-break: break-all;
+        }
+        
+        .result-block a:hover {
+            text-decoration: underline;
+        }
+        
+        .loading { 
+            text-align: center;
+            color: #6b7280;
+            font-size: 1.125rem;
+            padding: 2rem;
+        }
+        
+        .error { 
+            color: #dc2626;
+            text-align: center;
+            padding: 1rem;
+            background: #fee2e2;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .button-group button {
+            flex: 1;
+            margin: 0;
+        }
+        
+        #stopButton {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+            display: none;
+        }
+        
+        #stopButton:hover {
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+        }
+        
+        #stopButton.visible {
+            display: block;
+        }
+        
+        #extractButton.extracting {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .stopped-message {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stopped-message h3 {
+            color: #d97706;
+            margin: 0 0 0.5rem 0;
+            font-size: 1.25rem;
+        }
+        
+        .stopped-message p {
+            color: #92400e;
+            margin: 0;
+        }
+        
+        .main-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #e5e7eb;
+            position: relative;
+        }
+        
+        .main-tab {
+            padding: 1rem 2rem;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.2s;
+            margin: 0;
+            width: auto;
+            box-shadow: none;
+        }
+        
+        .main-tab:hover {
+            color: #7c3aed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .main-tab.active {
+            color: #7c3aed;
+            border-bottom-color: #7c3aed;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .image-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        .image-tab {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.2s;
+            margin: 0;
+        }
+        
+        .image-tab:hover {
+            color: #7c3aed;
+        }
+        
+        .image-tab.active {
+            color: #7c3aed;
+            border-bottom-color: #7c3aed;
+        }
+        
+        .image-content {
+            display: none;
+        }
+        
+        .image-content.active {
+            display: block;
+        }
+        
+        .link-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.5rem 0;
+            flex-wrap: wrap;
+        }
+        
+        .link-url {
+            flex: 1;
+            word-break: break-all;
+            min-width: 200px;
+        }
+        
+        .link-type-badge {
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .link-type-badge.embed {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        
+        .link-type-badge.mp4 {
+            background: #d1fae5;
+            color: #059669;
+        }
+        
+        .link-type-badge.m3u8 {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        
+        .source-badge {
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-left: 0.25rem;
+        }
+        
+        .source-badge.embed69 {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+        
+        .source-badge.cuevana {
+            background: #dcfce7;
+            color: #166534;
+        }
+        
+        .extract-direct-btn {
+            padding: 0.35rem 0.75rem;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .extract-direct-btn:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+        }
+        
+        .extract-direct-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .extract-direct-btn.loading {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+        }
+        
+        .extract-direct-btn.success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .extract-direct-btn.error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        
+        .direct-link-result {
+            margin-top: 0.5rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .direct-link-result.success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border: 1px solid #10b981;
+        }
+        
+        .direct-link-result.error {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border: 1px solid #ef4444;
+        }
+        
+        .direct-link-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .direct-link-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.25rem;
+        }
+        
+        .copy-direct-btn, .verify-btn, .proxy-btn {
+            padding: 0.25rem 0.5rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .copy-direct-btn {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        
+        .verify-btn {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        
+        .proxy-btn {
+            background: #7c3aed;
+            color: white;
+        }
+        
+        .referer-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        .referer-label {
+            color: #d97706;
+            font-weight: 500;
+        }
+        
+        .help-text {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+        
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            border-radius: 12px;
+        }
+        
+        .results-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin: 0;
+        }
+        
+        .results-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .copy-all-links-button {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .copy-all-links-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .extract-all-direct-btn {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        }
+        
+        .extract-all-direct-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+        
+        .extract-all-direct-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .search-container {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .search-results.visible {
+            display: block;
+        }
+        
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .search-result-item:hover {
+            background: #f9fafb;
+        }
+        
+        .search-result-poster {
+            width: 40px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+            background: #e5e7eb;
+            flex-shrink: 0;
+        }
+        
+        .search-result-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .search-result-title {
+            font-weight: 600;
+            color: #1f2937;
+            font-size: 0.95rem;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .search-result-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+        
+        .search-result-badge {
+            padding: 0.125rem 0.5rem;
+            background: #7c3aed;
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.75rem;
+            }
+            
+            .container {
+                padding: 1.5rem;
+            }
+            
+            .providers-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .season-episode-fields,
+            .season-range-fields {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .main-tabs {
+                overflow-x: auto;
+            }
+            
+            .main-tab {
+                padding: 0.75rem 1rem;
+                font-size: 0.9rem;
+            }
+            
+            .results-header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: stretch;
+            }
+            
+            .copy-all-links-button, .extract-all-direct-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>
+        <span>&#128193;</span>
+        Scraper - Link Embed - TMDB
+    </h1>
+    <p>Extrae enlaces embed y .mp4 directos desde TMDB - Mejorado con interceptacion de red</p>
+</div>
+
+<div class="main-container">
+    <div class="container">
+        <div class="main-tabs">
+            <button class="main-tab active" data-tab="links">&#128193; Extraccion de Links</button>
+            <button class="main-tab" data-tab="tmdb">&#127909; TMDB Scraper</button>
+        </div>
+        
+        <div class="tab-content active" id="linksTab">
+            <div class="search-header">
+                <span>&#128269;</span>
+                <h2>Buscar Contenido</h2>
+            </div>
+            <p class="search-description">Busca por nombre o ingresa el ID de TMDB directamente. Ahora puedes extraer enlaces .mp4 directos!</p>
+            
+            <form id="extractForm">
+                <div class="search-container">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="search_name" placeholder="Buscar por nombre (ej: Inception, Breaking Bad)">
+                        <div class="search-results" id="searchResults"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tmdb_id">O ingresa el ID de TMDB:</label>
+                    <input type="text" id="tmdb_id" name="tmdb_id" placeholder="Ej: 12345" required>
+                </div>
+                
+                <div class="content-type-group">
+                    <label>
+                        <select name="type" id="type">
+                            <option value="movie">Pelicula</option>
+                            <option value="series">Serie</option>
+                        </select>
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label for="video_language">Idioma de los enlaces:</label>
+                    <select name="video_language" id="video_language">
+                        <option value="LAT" selected>Latino (LAT)</option>
+                        <option value="ESP">Espanol (ESP)</option>
+                        <option value="SUB">Subtitulado (SUB)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="source_site">Sitio fuente:</label>
+                    <select name="source_site" id="source_site">
+                        <option value="embed69" selected>Embed69.org (TMDB/IMDB)</option>
+                        <option value="cuevana">Cuevana.is (URL directa)</option>
+                        <option value="both">Ambos sitios (unificado)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="cuevanaUrlGroup" style="display: none;">
+                    <label for="cuevana_url">URL de Cuevana.is (se genera automaticamente):</label>
+                    <input type="text" id="cuevana_url" name="cuevana_url" placeholder="Busca contenido arriba para generar la URL automaticamente">
+                    <small style="color: #6b7280; display: block; margin-top: 0.5rem;">La URL se genera automaticamente al seleccionar contenido de la busqueda TMDB. Puedes editarla si es necesario.</small>
+                </div>
+                
+                <div class="extraction-options" id="extractionOptions">
+                    <div class="season-episode-fields" id="specificFields">
+                        <div class="field-group">
+                            <label for="season">Temporada (opcional)</label>
+                            <input type="number" id="season" name="season" placeholder="ej: 1" min="1">
+                        </div>
+                        <div class="field-group">
+                            <label for="episode">Episodio (opcional)</label>
+                            <input type="number" id="episode" name="episode" placeholder="ej: 1" min="1">
+                        </div>
+                    </div>
+                    
+                    <h3>Opciones de extraccion:</h3>
+                    
+                    <div class="radio-option">
+                        <input type="checkbox" id="extract_full_series" name="extract_full_series">
+                        <label for="extract_full_series">Extraer serie completa (todas las temporadas y episodios)</label>
+                    </div>
+                    
+                    <div class="radio-option">
+                        <input type="radio" id="mode_season" name="extraction_mode" value="full_season">
+                        <label for="mode_season">Extraer temporada completa</label>
+                    </div>
+                    
+                    <div class="radio-option">
+                        <input type="radio" id="mode_range" name="extraction_mode" value="season_range">
+                        <label for="mode_range">Extraer rango de temporadas</label>
+                    </div>
+                    
+                    <div class="season-range-fields" id="rangeFields" style="display: none;">
+                        <div class="field-group">
+                            <label for="season_start">Temporada inicial</label>
+                            <input type="number" id="season_start" name="season_start" placeholder="ej: 1" min="1">
+                        </div>
+                        <div class="field-group">
+                            <label for="season_end">Temporada final</label>
+                            <input type="number" id="season_end" name="season_end" placeholder="ej: 3" min="1">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="providers-section">
+                    <h3>Filtrar por Proveedores:</h3>
+                    
+                    <div class="providers-tabs">
+                        <button type="button" class="provider-tab active" data-filter="all">Todos</button>
+                        <button type="button" class="provider-tab" data-filter="none">Ninguno</button>
+                    </div>
+                    
+                    <div class="providers-grid">
+                        <div class="provider-checkbox">
+                            <input type="checkbox" id="vidhide" name="provider" value="vidhide">
+                            <label for="vidhide">VidHide</label>
+                        </div>
+                        <div class="provider-checkbox">
+                            <input type="checkbox" id="streamwish" name="provider" value="streamwish">
+                            <label for="streamwish">StreamWish</label>
+                        </div>
+                        <div class="provider-checkbox">
+                            <input type="checkbox" id="filemoon" name="provider" value="filemoon">
+                            <label for="filemoon">Filemoon</label>
+                        </div>
+                        <div class="provider-checkbox">
+                            <input type="checkbox" id="voe" name="provider" value="voe">
+                            <label for="voe">Voe</label>
+                        </div>
+                    </div>
+                    
+                    <div class="provider-note">
+                        Sin filtros - se extraeran enlaces de todos los proveedores
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button type="submit" id="extractButton">Extraer Enlaces</button>
+                    <button type="button" id="stopButton">Detener Extraccion</button>
+                </div>
+            </form>
+
+            <div id="results"></div>
+        </div>
+        
+        <div class="tab-content" id="tmdbTab">
+            <div class="search-header">
+                <span>&#127909;</span>
+                <h2>TMDB Scraper</h2>
+            </div>
+            <p class="search-description">Busca por nombre o ingresa el ID de TMDB para extraer imagenes y metadatos</p>
+            
+            <form id="tmdbForm">
+                <div class="search-container">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="search_name_tmdb" placeholder="Buscar por nombre (ej: Inception, Breaking Bad)">
+                        <div class="search-results" id="searchResultsTmdb"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tmdb_id_scraper">O ingresa el ID de TMDB:</label>
+                    <input type="text" id="tmdb_id_scraper" name="tmdb_id" placeholder="Ej: 12345" required>
+                </div>
+                
+                <div class="content-type-group">
+                    <label>
+                        <select name="type" id="type_scraper">
+                            <option value="movie">Pelicula</option>
+                            <option value="series">Serie</option>
+                        </select>
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tmdb_language">Idioma de los datos:</label>
+                    <select name="language" id="tmdb_language">
+                        <option value="es-MX" selected>Espanol Latino (es-MX)</option>
+                        <option value="es-ES">Espanol Espana (es-ES)</option>
+                        <option value="en-US">Ingles (en-US)</option>
+                        <option value="pt-BR">Portugues Brasil (pt-BR)</option>
+                    </select>
+                </div>
+                
+                <button type="submit" id="tmdbExtractButton">Extraer Datos TMDB</button>
+            </form>
+
+            <div id="tmdbResults"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedContentTitle = '';
+    
+    function escapeHtmlAttribute(str) {
+        if (!str) return '';
+        return str.replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    
+    function titleToSlug(title) {
+        if (!title) return '';
+        return title
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+    }
+    
+    function updateCuevanaUrl() {
+        const tmdbId = document.getElementById('tmdb_id').value;
+        const mediaType = document.getElementById('type').value;
+        const cuevanaUrlInput = document.getElementById('cuevana_url');
+        const sourceSite = document.getElementById('source_site').value;
+        
+        if (tmdbId && selectedContentTitle && (sourceSite === 'cuevana' || sourceSite === 'both')) {
+            const slug = titleToSlug(selectedContentTitle);
+            const contentType = mediaType === 'series' ? 'serie' : 'pelicula';
+            const generatedUrl = `https://www.cuevana.is/${contentType}/${tmdbId}/${slug}`;
+            cuevanaUrlInput.value = generatedUrl;
+        }
+    }
+    
+    const mainTabs = document.querySelectorAll('.main-tab');
+    mainTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            mainTabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            const tabId = tab.dataset.tab + 'Tab';
+            document.getElementById(tabId).classList.add('active');
+        });
+    });
+    
+    const typeSelect = document.getElementById('type');
+    const extractionOptions = document.getElementById('extractionOptions');
+    const rangeFields = document.getElementById('rangeFields');
+    const modeRange = document.getElementById('mode_range');
+    const sourceSiteSelect = document.getElementById('source_site');
+    const cuevanaUrlGroup = document.getElementById('cuevanaUrlGroup');
+    const tmdbIdField = document.getElementById('tmdb_id');
+    
+    sourceSiteSelect.addEventListener('change', () => {
+        const source = sourceSiteSelect.value;
+        if (source === 'cuevana') {
+            cuevanaUrlGroup.style.display = 'block';
+            tmdbIdField.required = false;
+            updateCuevanaUrl();
+        } else if (source === 'both') {
+            cuevanaUrlGroup.style.display = 'block';
+            tmdbIdField.required = true;
+            updateCuevanaUrl();
+        } else {
+            cuevanaUrlGroup.style.display = 'none';
+            tmdbIdField.required = true;
+        }
+    });
+    
+    typeSelect.addEventListener('change', () => {
+        if (typeSelect.value === 'series') {
+            extractionOptions.classList.add('visible');
+        } else {
+            extractionOptions.classList.remove('visible');
+        }
+        updateCuevanaUrl();
+    });
+    
+    modeRange.addEventListener('change', () => {
+        rangeFields.style.display = modeRange.checked ? 'grid' : 'none';
+    });
+    
+    document.querySelectorAll('input[name="extraction_mode"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            rangeFields.style.display = modeRange.checked ? 'grid' : 'none';
+        });
+    });
+    
+    const providerTabs = document.querySelectorAll('.provider-tab');
+    const providerCheckboxes = document.querySelectorAll('input[name="provider"]');
+    const providerNote = document.querySelector('.provider-note');
+    
+    providerTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            providerTabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            
+            const filter = tab.dataset.filter;
+            providerCheckboxes.forEach(cb => {
+                cb.checked = filter === 'all';
+            });
+            updateProviderNote();
+        });
+    });
+    
+    providerCheckboxes.forEach(cb => {
+        cb.addEventListener('change', updateProviderNote);
+    });
+    
+    function updateProviderNote() {
+        const checked = Array.from(providerCheckboxes).filter(cb => cb.checked);
+        if (checked.length === 0) {
+            providerNote.textContent = 'Sin filtros - se extraeran enlaces de todos los proveedores';
+        } else {
+            const names = checked.map(cb => cb.nextElementSibling.textContent);
+            providerNote.textContent = 'Filtrando por: ' + names.join(', ');
+        }
+    }
+    
+    let isExtracting = false;
+    const extractForm = document.getElementById('extractForm');
+    const extractButton = document.getElementById('extractButton');
+    const stopButton = document.getElementById('stopButton');
+    const resultsDiv = document.getElementById('results');
+    
+    stopButton.addEventListener('click', async () => {
+        try {
+            await fetch('/stop_extraction', { method: 'POST' });
+            stopButton.textContent = 'Deteniendo...';
+            stopButton.disabled = true;
+        } catch (error) {
+            console.error('Error al detener:', error);
+        }
+    });
+    
+    extractForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        if (isExtracting) return;
+        
+        isExtracting = true;
+        extractButton.classList.add('extracting');
+        extractButton.disabled = true;
+        extractButton.textContent = 'Extrayendo...';
+        stopButton.classList.add('visible');
+        stopButton.disabled = false;
+        stopButton.textContent = 'Detener Extraccion';
+        
+        resultsDiv.innerHTML = '<div class="loading">Extrayendo enlaces, por favor espera...</div>';
+        
+        try {
+            const formData = new FormData(extractForm);
+            
+            const selectedProviders = Array.from(providerCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            
+            if (selectedProviders.length > 0) {
+                formData.set('server', selectedProviders.join(','));
+            }
+            
+            const extractFullSeries = document.getElementById('extract_full_series').checked;
+            if (extractFullSeries) {
+                formData.delete('season');
+                formData.delete('episode');
+                formData.set('extraction_mode', 'specific');
+            }
+            
+            const sourceSite = document.getElementById('source_site').value;
+            let endpoint = '/extract';
+            
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.status === 'stopped') {
+                let html = `<div class="stopped-message">
+                    <h3>Extraccion Detenida</h3>
+                    <p>${data.message}</p>
+                </div>`;
+                
+                if (data.data) {
+                    html += renderResults(data.data);
+                }
+                
+                resultsDiv.innerHTML = html;
+            } else if (data.status === 'success') {
+                let html = '';
+                
+                if (data.warning) {
+                    html += `<div class="result-block" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-left: 4px solid #f59e0b;">
+                        <h3 style="color: #d97706;">Advertencia</h3>
+                        <p style="color: #92400e; margin: 0;">${data.warning}</p>
+                    </div>`;
+                }
+                
+                const allLinks = collectAllLinks(data.data);
+                
+                if (allLinks.length > 0) {
+                    html += `<div class="results-header">
+                        <h3 class="results-title">Resultados de Extraccion</h3>
+                        <div class="results-actions">
+                            <button class="copy-all-links-button" onclick="copyAllLinks(${JSON.stringify(allLinks).replace(/"/g, '&quot;')})">
+                                Copiar Todos
+                            </button>
+                            <button class="extract-all-direct-btn" onclick="extractAllDirectLinks(${JSON.stringify(allLinks).replace(/"/g, '&quot;')}, this)">
+                                Extraer Directos (.mp4)
+                            </button>
+                        </div>
+                    </div>`;
+                }
+                
+                html += renderResults(data.data);
+                resultsDiv.innerHTML = html;
+            } else {
+                resultsDiv.innerHTML = `<p class="error">Error: ${data.message}</p>`;
+            }
+        } catch (error) {
+            resultsDiv.innerHTML = `<p class="error">Error de conexion: ${error.message}</p>`;
+        } finally {
+            isExtracting = false;
+            extractButton.classList.remove('extracting');
+            extractButton.disabled = false;
+            extractButton.textContent = 'Extraer Enlaces';
+            stopButton.classList.remove('visible');
+        }
+    });
+    
+    function renderResults(data) {
+        let html = '';
+        
+        for (const [seasonKey, seasonData] of Object.entries(data)) {
+            html += `<div class="result-block"><h3>${seasonKey}</h3>`;
+            
+            if (typeof seasonData === 'object' && !Array.isArray(seasonData)) {
+                const episodes = Object.entries(seasonData);
+                episodes.sort((a, b) => {
+                    const numA = parseInt(a[0].match(/\d+/)?.[0] ?? 0);
+                    const numB = parseInt(b[0].match(/\d+/)?.[0] ?? 0);
+                    return numA - numB;
+                });
+                
+                for (const [episodeKey, links] of episodes) {
+                    html += `<h4>${episodeKey}</h4>`;
+                    if (links && links.length > 0) {
+                        const linksByServer = {};
+                        links.forEach(linkObj => {
+                            const server = linkObj.server || 'Desconocido';
+                            if (!linksByServer[server]) {
+                                linksByServer[server] = [];
+                            }
+                            linksByServer[server].push(linkObj);
+                        });
+                        
+                        for (const [server, serverLinks] of Object.entries(linksByServer)) {
+                            html += `<h5 style="color: #7c3aed; margin-top: 10px;">${server}</h5>`;
+                            html += '<ol>';
+                            serverLinks.forEach(linkObj => {
+                                const linkType = linkObj.link_type || 'embed';
+                                const source = linkObj.sitio_origen || 'embed69';
+                                html += `<li>
+                                    <div class="link-container">
+                                        <span class="link-type-badge ${linkType}">${linkType.toUpperCase()}</span>
+                                        <span class="source-badge ${source}">${source}</span>
+                                        <span class="link-url"><a href="${linkObj.link}" target="_blank">${linkObj.link}</a></span>
+                                        <button class="extract-direct-btn" onclick="extractDirectLink(this, '${escapeQuotes(linkObj.link)}', '${server}')">
+                                            Extraer .mp4
+                                        </button>
+                                    </div>
+                                </li>`;
+                            });
+                            html += '</ol>';
+                        }
+                    } else {
+                        html += '<p style="color: #888; font-style: italic;">Sin enlaces disponibles</p>';
+                    }
+                }
+            } else {
+                if (seasonData && seasonData.length > 0) {
+                    const linksByServer = {};
+                    seasonData.forEach(linkObj => {
+                        const server = linkObj.server || 'Desconocido';
+                        if (!linksByServer[server]) {
+                            linksByServer[server] = [];
+                        }
+                        linksByServer[server].push(linkObj);
+                    });
+                    
+                    for (const [server, serverLinks] of Object.entries(linksByServer)) {
+                        html += `<h4 style="color: #7c3aed; margin-top: 10px;">${server}</h4>`;
+                        html += '<ol>';
+                        serverLinks.forEach(linkObj => {
+                            const linkType = linkObj.link_type || 'embed';
+                            const source = linkObj.sitio_origen || 'embed69';
+                            html += `<li>
+                                <div class="link-container">
+                                    <span class="link-type-badge ${linkType}">${linkType.toUpperCase()}</span>
+                                    <span class="source-badge ${source}">${source}</span>
+                                    <span class="link-url"><a href="${linkObj.link}" target="_blank">${linkObj.link}</a></span>
+                                    <button class="extract-direct-btn" onclick="extractDirectLink(this, '${escapeQuotes(linkObj.link)}', '${server}')">
+                                        Extraer .mp4
+                                    </button>
+                                </div>
+                            </li>`;
+                        });
+                        html += '</ol>';
+                    }
+                } else {
+                    html += '<p>No se encontraron enlaces.</p>';
+                }
+            }
+            html += '</div>';
+        }
+        
+        return html;
+    }
+    
+    function collectAllLinks(data) {
+        const allLinks = [];
+        
+        const seasonEntries = Object.entries(data);
+        seasonEntries.sort(([a], [b]) => {
+            const numA = parseInt(a.match(/\d+/)?.[0] ?? 0);
+            const numB = parseInt(b.match(/\d+/)?.[0] ?? 0);
+            return numA - numB;
+        });
+        
+        for (const [seasonKey, seasonData] of seasonEntries) {
+            if (Array.isArray(seasonData)) {
+                allLinks.push(...seasonData);
+                continue;
+            }
+            
+            const episodeEntries = Object.entries(seasonData);
+            episodeEntries.sort(([a], [b]) => {
+                const numA = parseInt(a.match(/\d+/)?.[0] ?? 0);
+                const numB = parseInt(b.match(/\d+/)?.[0] ?? 0);
+                return numA - numB;
+            });
+            
+            for (const [, links] of episodeEntries) {
+                if (Array.isArray(links)) {
+                    allLinks.push(...links);
+                }
+            }
+        }
+        
+        return allLinks;
+    }
+    
+    function copyAllLinks(links) {
+        const text = links
+            .map(l => l.link || l)
+            .join('\n');
+        
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.querySelector('.copy-all-links-button');
+            const old = btn.innerHTML;
+            btn.innerHTML = 'Copiado!';
+            setTimeout(() => btn.innerHTML = old, 2000);
+        });
+    }
+    
+    function escapeQuotes(str) {
+        return str ? str.replace(/'/g, "\\'").replace(/"/g, '\\"') : '';
+    }
+    
+    function truncateUrl(url, maxLength) {
+        if (url.length <= maxLength) return url;
+        return url.substring(0, maxLength) + '...';
+    }
+    
+    async function extractDirectLink(button, embedUrl, serverName) {
+        const originalText = button.innerHTML;
+        button.disabled = true;
+        button.classList.add('loading');
+        button.innerHTML = 'Extrayendo...';
+        
+        try {
+            const formData = new FormData();
+            formData.append('embed_url', embedUrl);
+            formData.append('server_name', serverName);
+            formData.append('prefer_mp4', 'true');
+            
+            const response = await fetch('/extract_direct', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            let resultDiv = button.parentElement.querySelector('.direct-link-result');
+            if (!resultDiv) {
+                resultDiv = document.createElement('div');
+                resultDiv.className = 'direct-link-result';
+                button.parentElement.appendChild(resultDiv);
+            }
+            
+            if (data.status === 'success') {
+                button.classList.remove('loading');
+                button.classList.add('success');
+                button.innerHTML = 'Extraido!';
+                
+                resultDiv.className = 'direct-link-result success';
+                
+                let allLinksHtml = '';
+                if (data.all_links && data.all_links.length > 1) {
+                    allLinksHtml = '<div style="margin-top: 0.5rem; font-size: 0.8rem;"><strong>Todos los enlaces encontrados:</strong><ul style="margin: 0.25rem 0; padding-left: 1rem;">';
+                    data.all_links.forEach((link, i) => {
+                        allLinksHtml += `<li><span class="link-type-badge ${link.type}">${link.type}</span> <a href="${link.url}" target="_blank">${truncateUrl(link.url, 50)}</a> <button class="copy-direct-btn" onclick="copyDirectLink('${escapeQuotes(link.url)}', this)">Copiar</button></li>`;
+                    });
+                    allLinksHtml += '</ul></div>';
+                }
+                
+                resultDiv.innerHTML = `
+                    <div class="direct-link-info">
+                        <div class="direct-link-row">
+                            <span class="link-type-badge ${data.type}">${data.type.toUpperCase()}</span>
+                            <a href="${data.direct_link}" target="_blank" title="Enlace directo">${truncateUrl(data.direct_link, 60)}</a>
+                            <div class="action-buttons">
+                                <button class="copy-direct-btn" onclick="copyDirectLink('${escapeQuotes(data.direct_link)}', this)" title="Copiar enlace">Copiar</button>
+                            </div>
+                        </div>
+                        ${data.referer ? `
+                        <div class="referer-info">
+                            <span class="referer-label">Referer requerido:</span>
+                            <code>${data.referer}</code>
+                            <button class="copy-direct-btn" onclick="copyDirectLink('${escapeQuotes(data.referer)}', this)" title="Copiar referer">Copiar</button>
+                        </div>
+                        ` : ''}
+                        ${allLinksHtml}
+                        <div class="help-text">
+                            Si el enlace no funciona directamente, copia el <strong>Referer</strong> y usalo en tu reproductor o descargador.
+                        </div>
+                    </div>
+                `;
+            } else {
+                button.classList.remove('loading');
+                button.classList.add('error');
+                button.innerHTML = 'Error';
+                
+                resultDiv.className = 'direct-link-result error';
+                resultDiv.innerHTML = `<span style="color: #dc2626;">${data.message}</span>`;
+            }
+            
+            setTimeout(() => {
+                button.classList.remove('success', 'error');
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }, 3000);
+            
+        } catch (error) {
+            button.classList.remove('loading');
+            button.classList.add('error');
+            button.innerHTML = 'Error';
+            button.disabled = false;
+            
+            let resultDiv = button.parentElement.querySelector('.direct-link-result');
+            if (!resultDiv) {
+                resultDiv = document.createElement('div');
+                resultDiv.className = 'direct-link-result';
+                button.parentElement.appendChild(resultDiv);
+            }
+            resultDiv.className = 'direct-link-result error';
+            resultDiv.innerHTML = `<span style="color: #dc2626;">Error de conexion: ${error.message}</span>`;
+            
+            setTimeout(() => {
+                button.classList.remove('error');
+                button.innerHTML = originalText;
+            }, 3000);
+        }
+    }
+    
+    function copyDirectLink(link, button) {
+        navigator.clipboard.writeText(link).then(() => {
+            const originalText = button.innerHTML;
+            button.innerHTML = 'Copiado!';
+            setTimeout(() => button.innerHTML = originalText, 1500);
+        });
+    }
+    
+    async function extractAllDirectLinks(links, button) {
+        const originalText = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = 'Extrayendo todos...';
+        
+        try {
+            const linksToExtract = links.map(l => ({
+                url: l.link || l,
+                server: l.server || 'unknown'
+            }));
+            
+            const response = await fetch('/extract_direct_batch', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ links: linksToExtract, prefer_mp4: true })
+            });
+            
+            const data = await response.json();
+            
+            if (data.status === 'success' || data.results) {
+                let resultsHtml = '<div class="result-block"><h3>Enlaces Directos Extraidos</h3>';
+                
+                let successCount = 0;
+                let errorCount = 0;
+                
+                data.results.forEach(result => {
+                    if (result.status === 'success') {
+                        successCount++;
+                        resultsHtml += `
+                            <div class="direct-link-result success" style="margin-bottom: 0.75rem;">
+                                <div class="direct-link-info">
+                                    <div class="direct-link-row">
+                                        <strong>${result.server}</strong>
+                                        <span class="link-type-badge ${result.type}">${result.type.toUpperCase()}</span>
+                                        <a href="${result.direct_link}" target="_blank">${truncateUrl(result.direct_link, 50)}</a>
+                                        <div class="action-buttons">
+                                            <button class="copy-direct-btn" onclick="copyDirectLink('${escapeQuotes(result.direct_link)}', this)">Copiar</button>
+                                        </div>
+                                    </div>
+                                    ${result.referer ? `
+                                    <div class="referer-info" style="margin-top: 0.35rem; padding: 0.35rem 0.5rem;">
+                                        <span class="referer-label" style="font-size: 0.75rem;">Referer:</span>
+                                        <code style="font-size: 0.7rem;">${result.referer}</code>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        errorCount++;
+                        resultsHtml += `
+                            <div class="direct-link-result error" style="margin-bottom: 0.5rem;">
+                                <strong>${result.server}</strong>: ${result.message}
+                            </div>
+                        `;
+                    }
+                });
+                
+                resultsHtml += `<p style="margin-top: 1rem; color: #6b7280;">${successCount} extraidos, ${errorCount} fallidos</p>`;
+                resultsHtml += '</div>';
+                
+                const resultsDiv = document.getElementById('results');
+                resultsDiv.insertAdjacentHTML('afterbegin', resultsHtml);
+                
+                button.innerHTML = `${successCount} Extraidos`;
+            } else {
+                button.innerHTML = 'Error';
+            }
+            
+        } catch (error) {
+            button.innerHTML = 'Error';
+            console.error('Error extrayendo enlaces directos:', error);
+        }
+        
+        setTimeout(() => {
+            button.innerHTML = originalText;
+            button.disabled = false;
+        }, 5000);
+    }
+    
+    const searchInput = document.getElementById('search_name');
+    const searchResults = document.getElementById('searchResults');
+    const tmdbIdInput = document.getElementById('tmdb_id');
+    let searchTimeout;
+    
+    searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        
+        clearTimeout(searchTimeout);
+        
+        if (query.length < 2) {
+            searchResults.classList.remove('visible');
+            return;
+        }
+        
+        searchTimeout = setTimeout(async () => {
+            searchResults.innerHTML = '<div class="search-loading">Buscando...</div>';
+            searchResults.classList.add('visible');
+            
+            try {
+                const response = await fetch(`/search_tmdb?query=${encodeURIComponent(query)}&type=multi`);
+                const data = await response.json();
+                
+                if (data.status === 'success' && data.results.length > 0) {
+                    searchResults.innerHTML = data.results.map(item => `
+                        <div class="search-result-item" data-id="${item.id}" data-type="${item.media_type}" data-title="${escapeHtmlAttribute(item.title)}">
+                            ${item.poster_path ? 
+                                `<img src="${item.poster_path}" alt="${item.title}" class="search-result-poster">` :
+                                '<div class="search-result-poster" style="display: flex; align-items: center; justify-content: center; color: #9ca3af;">?</div>'
+                            }
+                            <div class="search-result-info">
+                                <div class="search-result-title">${item.title}</div>
+                                <div class="search-result-meta">
+                                    <span class="search-result-badge">${item.media_type === 'series' ? 'Serie' : 'Pelicula'}</span>
+                                    ${item.year ? `<span>${item.year}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.querySelectorAll('.search-result-item').forEach(item => {
+                        item.addEventListener('click', () => {
+                            tmdbIdInput.value = item.dataset.id;
+                            typeSelect.value = item.dataset.type;
+                            selectedContentTitle = item.dataset.title;
+                            
+                            if (item.dataset.type === 'series') {
+                                extractionOptions.classList.add('visible');
+                            } else {
+                                extractionOptions.classList.remove('visible');
+                            }
+                            
+                            updateCuevanaUrl();
+                            
+                            searchResults.classList.remove('visible');
+                            searchInput.value = '';
+                        });
+                    });
+                } else {
+                    searchResults.innerHTML = '<div class="search-empty">No se encontraron resultados</div>';
+                }
+            } catch (error) {
+                searchResults.innerHTML = '<div class="search-empty">Error al buscar</div>';
+            }
+        }, 300);
+    });
+    
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-container')) {
+            searchResults.classList.remove('visible');
+        }
+    });
+    
+    const tmdbForm = document.getElementById('tmdbForm');
+    const tmdbResultsDiv = document.getElementById('tmdbResults');
+    
+    tmdbForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const tmdbId = document.getElementById('tmdb_id_scraper').value;
+        const type = document.getElementById('type_scraper').value;
+        const language = document.getElementById('tmdb_language').value;
+        
+        tmdbResultsDiv.innerHTML = '<div class="loading">Extrayendo datos de TMDB...</div>';
+        
+        try {
+            const formData = new FormData();
+            formData.append('tmdb_id', tmdbId);
+            formData.append('type', type);
+            formData.append('language', language);
+            
+            const response = await fetch('/extract_tmdb', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                let html = '<div class="result-block">';
+                html += '<h3>Descripcion</h3>';
+                html += `<p>${data.data.description}</p>`;
+                html += '</div>';
+                
+                html += '<div class="image-tabs">';
+                html += '<button class="image-tab active" data-image-tab="posters">📸 Posters</button>';
+                html += '<button class="image-tab" data-image-tab="backdrops">🎬 Backdrops</button>';
+                if (data.is_series && data.data.episode_images && Object.keys(data.data.episode_images).length > 0) {
+                    html += '<button class="image-tab" data-image-tab="episodes">🎞️ Episodios</button>';
+                }
+                html += '</div>';
+                
+                if (data.data.posters && data.data.posters.length > 0) {
+                    html += '<div class="image-content active" data-image-content="posters">';
+                    html += `<p style="color: #6b7280; margin-bottom: 1rem;"><strong>${data.data.posters.length} Posters disponibles</strong></p>`;
+                    html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem;">';
+                    data.data.posters.forEach(poster => {
+                        html += `<div style="text-align: center;">
+                            <img src="${poster}" style="width: 100%; height: auto; max-height: 300px; border-radius: 8px; object-fit: cover;" alt="Poster">
+                            <button class="copy-direct-btn" onclick="copyDirectLink('${escapeQuotes(poster)}', this)" style="margin-top: 0.5rem; width: 100%;">Copiar URL</button>
+                        </div>`;
+                    });
+                    html += '</div>';
+                    html += '</div>';
+                }
+                
+                if (data.data.backdrops && data.data.backdrops.length > 0) {
+                    html += '<div class="image-content" data-image-content="backdrops">';
+                    html += `<p style="color: #6b7280; margin-bottom: 1rem;"><strong>${data.data.backdrops.length} Backdrops disponibles</strong></p>`;
+                    html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">';
+                    data.data.backdrops.forEach(backdrop => {
+                        html += `<div style="text-align: center;">
+                            <img src="${backdrop}" style="width: 100%; height: auto; max-height: 250px; border-radius: 8px; object-fit: cover;" alt="Backdrop">
+                            <button class="copy-direct-btn" onclick="copyDirectLink('${escapeQuotes(backdrop)}', this)" style="margin-top: 0.5rem; width: 100%;">Copiar URL</button>
+                        </div>`;
+                    });
+                    html += '</div>';
+                    html += '</div>';
+                }
+                
+                if (data.is_series && data.data.episode_images && Object.keys(data.data.episode_images).length > 0) {
+                    html += '<div class="image-content" data-image-content="episodes">';
+                    for (const [season, episodes] of Object.entries(data.data.episode_images)) {
+                        html += `<div class="result-block">`;
+                        html += `<h4 style="margin-bottom: 1rem;">${season}</h4>`;
+                        html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;">';
+                        
+                        // Ordenar episodios numéricamente (Episodio 1, 2, 3... no 1, 10, 11...)
+                        const sortedEpisodes = Object.entries(episodes).sort((a, b) => {
+                            const numA = parseInt(a[0].match(/\d+/)[0]);
+                            const numB = parseInt(b[0].match(/\d+/)[0]);
+                            return numA - numB;
+                        });
+                        
+                        for (const [episodeName, episodeData] of sortedEpisodes) {
+                            const imageUrl = typeof episodeData === 'string' ? episodeData : episodeData.image;
+                            const airDate = typeof episodeData === 'object' ? episodeData.air_date : 'Fecha no disponible';
+                            const epTitle = typeof episodeData === 'object' ? episodeData.name : episodeName;
+                            
+                            html += `<div style="text-align: center; position: relative;">`;
+                            
+                            if (imageUrl) {
+                                html += `<div style="position: relative; background: #f3f4f6; border-radius: 6px; overflow: hidden;">
+                                    <img src="${imageUrl}" style="width: 100%; height: auto; max-height: 150px; object-fit: cover;" alt="${episodeName}">
+                                </div>`;
+                            } else {
+                                html += `<div style="width: 100%; height: 150px; background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 3rem;">🎬</div>`;
+                            }
+                            
+                            html += `<p style="font-size: 0.85rem; color: #1f2937; margin-top: 0.5rem; font-weight: 500;">${episodeName}</p>`;
+                            html += `<p style="font-size: 0.75rem; color: #6b7280; margin: 0.25rem 0;">${epTitle}</p>`;
+                            html += `<p style="font-size: 0.75rem; color: #9ca3af; margin-bottom: 0.5rem;">📅 ${airDate}</p>`;
+                            
+                            if (imageUrl) {
+                                html += `<button class="copy-direct-btn" onclick="copyDirectLink('${escapeQuotes(imageUrl)}', this)" style="width: 100%; font-size: 0.75rem; padding: 0.25rem;">Copiar URL</button>`;
+                            } else {
+                                html += `<span style="display: block; font-size: 0.7rem; color: #d1d5db; padding: 0.25rem;">Próximo estreno</span>`;
+                            }
+                            
+                            html += `</div>`;
+                        }
+                        html += '</div>';
+                        html += '</div>';
+                    }
+                    html += '</div>';
+                }
+                
+                tmdbResultsDiv.innerHTML = html;
+                
+                const imageTabs = tmdbResultsDiv.querySelectorAll('.image-tab');
+                imageTabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        imageTabs.forEach(t => t.classList.remove('active'));
+                        tab.classList.add('active');
+                        
+                        tmdbResultsDiv.querySelectorAll('.image-content').forEach(content => {
+                            content.classList.remove('active');
+                        });
+                        
+                        const contentId = tab.dataset.imageTab;
+                        const activeContent = tmdbResultsDiv.querySelector(`[data-image-content="${contentId}"]`);
+                        if (activeContent) {
+                            activeContent.classList.add('active');
+                        }
+                    });
+                });
+            
+            } else {
+                tmdbResultsDiv.innerHTML = `<p class="error">Error: ${data.message}</p>`;
+            }
+        } catch (error) {
+            tmdbResultsDiv.innerHTML = `<p class="error">Error de conexion: ${error.message}</p>`;
+        }
+    });
+    
+    const searchInputTmdb = document.getElementById('search_name_tmdb');
+    const searchResultsTmdb = document.getElementById('searchResultsTmdb');
+    const tmdbIdScraperInput = document.getElementById('tmdb_id_scraper');
+    const typeScraperSelect = document.getElementById('type_scraper');
+    let searchTimeoutTmdb;
+    
+    searchInputTmdb.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        
+        clearTimeout(searchTimeoutTmdb);
+        
+        if (query.length < 2) {
+            searchResultsTmdb.classList.remove('visible');
+            return;
+        }
+        
+        searchTimeoutTmdb = setTimeout(async () => {
+            searchResultsTmdb.innerHTML = '<div class="search-loading">Buscando...</div>';
+            searchResultsTmdb.classList.add('visible');
+            
+            try {
+                const response = await fetch(`/search_tmdb?query=${encodeURIComponent(query)}&type=multi`);
+                const data = await response.json();
+                
+                if (data.status === 'success' && data.results.length > 0) {
+                    searchResultsTmdb.innerHTML = data.results.map(item => `
+                        <div class="search-result-item" data-id="${item.id}" data-type="${item.media_type}">
+                            ${item.poster_path ? 
+                                `<img src="${item.poster_path}" alt="${item.title}" class="search-result-poster">` :
+                                '<div class="search-result-poster" style="display: flex; align-items: center; justify-content: center; color: #9ca3af;">?</div>'
+                            }
+                            <div class="search-result-info">
+                                <div class="search-result-title">${item.title}</div>
+                                <div class="search-result-meta">
+                                    <span class="search-result-badge">${item.media_type === 'series' ? 'Serie' : 'Pelicula'}</span>
+                                    ${item.year ? `<span>${item.year}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.querySelectorAll('#searchResultsTmdb .search-result-item').forEach(item => {
+                        item.addEventListener('click', () => {
+                            tmdbIdScraperInput.value = item.dataset.id;
+                            typeScraperSelect.value = item.dataset.type;
+                            searchResultsTmdb.classList.remove('visible');
+                            searchInputTmdb.value = '';
+                        });
+                    });
+                } else {
+                    searchResultsTmdb.innerHTML = '<div class="search-empty">No se encontraron resultados</div>';
+                }
+            } catch (error) {
+                searchResultsTmdb.innerHTML = '<div class="search-empty">Error al buscar</div>';
+            }
+        }, 300);
+    });
+</script>
+
+</body>
+</html>

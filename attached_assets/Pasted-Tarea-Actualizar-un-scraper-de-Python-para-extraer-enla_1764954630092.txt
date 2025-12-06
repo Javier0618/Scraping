@@ -1,0 +1,34 @@
+Tarea: Actualizar un scraper de Python para extraer enlaces embed de películas y series de dos sitios web: embed69.org (existente) y cuevana.is (nuevo).
+Contexto actual del proyecto:
+
+El scraper existente en Python extrae enlaces de películas y series de embed69.org. Usa requests para obtener HTML, BeautifulSoup para parsear, y extrae URLs de embeds de servidores como streamwish, vidhide, filmoon, voe, etc. (típicamente de iframes o divs con clases como .embed-player o iframe[src*="streamwish"]).
+El output es un JSON o CSV con campos: titulo, tipo (película/serie), año, enlace_embed (lista de URLs de servidores), servidor (e.g., "streamwish"), calidad (si aplica).
+Asume dependencias: requests, beautifulsoup4, lxml (parser), time (para delays), json o pandas (para exportar).
+No usa Selenium por ahora (asumir HTML estático; si JS dinámico, agregar nota para extender).
+
+Objetivo:
+
+Extender el scraper para que funcione en paralelo en ambas webs: embed69.org (mantener intacto) y cuevana.is.
+Para cuevana.is: Analiza su estructura, entiende cómo sirve los enlaces embed, y extrae de manera similar (títulos, enlaces a páginas individuales, y embeds de servidores como streamwish (e.g., embed.streamwish.com), vidhide (e.g., vidhide.pro/embed/), filmoon (e.g., filemoon.sx/e/), voe (e.g., voe.sx/e/), etc.).
+El scraper debe ser modular: una función principal que itere sobre sitios, scrape listings, visite páginas individuales, extraiga embeds, y unifique outputs.
+Maneja errores (e.g., 404, bloqueos), agrega delays (2-5s entre requests), y respeta robots.txt (no scraping agresivo).
+Output final: Un JSON unificado con datos de ambos sitios, marcado por sitio_origen.
+
+Paso 1: Estudia el funcionamiento de cuevana.is (para que el AI/desarollador lo entienda antes de codificar).
+
+Estructura general: Sitio de streaming gratuito (no aloja videos; enlaces a terceros). Página principal: https://cuevana.is. Secciones clave:
+"Películas Online": Listados en div.container > div.row o similar, con subcategorías como "ÚLTIMAS TENDENCIAS ESTRENOS". Cada ítem en div.ml-item o article con: título (h2 a), año (span.year), rating (span.rating), sinopsis (p.desc), géneros (span.genre), duración (span.runtime), enlace a página individual (a[href*="/pelicula/ID/titulo"]).
+"Series Online": Similar, con div.series-list, enlaces a /serie/ID/titulo (incluye temporadas/episodios en subpáginas).
+Paginación: Botones "Cargar más" o ?page=N (scrape 2-3 páginas para demo).
+Búsqueda: Barra en header (input#search); opcional, pero úsala para queries específicas si se pasa como parámetro.
+
+Proceso para acceder a contenido:
+Lista inicial: Extrae 10-20 títulos de la home (películas/series).
+Visita página individual (e.g., https://cuevana.is/pelicula/1448560/wildcat): HTML con metadata (título, póster en img.poster, sinopsis en div.synopsis).
+Sección reproductor: En div#player o section.player-wrapper, lista de opciones de servidor en ul.servers li o botones como "Servidor 1: Streamwish". Al click (simulado via request), carga iframe con embed (e.g., <iframe src="https://embed.streamwish.com/e/VIDEO_ID">).
+
+Cómo sirve enlaces embed:
+No embeds directos en home; en páginas individuales, usa selects JS para cargar iframes de terceros.
+Servidores comunes: streamwish (embed en streamwish.com/embed/ o awish.pro/e/), vidhide (vidhide.pro/embed/ o alions.pro/v/), filmoon (filemoon.sx/e/ o dropload.io/embed-), voe (voe.sx/e/), doodstream (dood.wf/e/), etc.
+Estructura HTML típica para extraer: Busca iframe[src*="embed"], a[href*="streamwish"], o JSON en script tags (var servers = [...]). Si JS dinámico, nota: Usa requests-html o Selenium para renderizar.
+Ejemplo de embed extraído: {"servidor": "streamwish", "url": "https://streamwish.com/e/abc123", "calidad": "1080p"}.
