@@ -1,10 +1,10 @@
-modules = ["python-3.11"]
+modules = ["web", "python-3.11"]
 [agent]
 expertMode = true
 
 [nix]
 channel = "stable-25_05"
-packages = ["chromedriver", "chromium"]
+packages = ["chromedriver", "chromium", "geckodriver", "openssl", "postgresql"]
 
 [workflows]
 runButton = "Project"
@@ -53,3 +53,7 @@ exposeLocalhost = true
 localPort = 60315
 externalPort = 3002
 exposeLocalhost = true
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["gunicorn", "--bind", "0.0.0.0:5000", "main:app"]
