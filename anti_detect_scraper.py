@@ -520,15 +520,8 @@ class AntiDetectScraper:
                     if (srcMatch) sources.push(srcMatch[1]);
                 });
                 
-                // Normalize URLs (fix escaped slashes from JS)
-                const normalizeUrl = (url) => {
-                    if (!url) return url;
-                    return url.replace(/\\\//g, '/').replace(/\\\\/g, '\\');
-                };
-                
                 return sources
-                    .filter(s => s && (s.includes('.m3u8') || s.includes('.mpd') || s.includes('.mp4')))
-                    .map(normalizeUrl);
+                    .filter(s => s && (s.includes('.m3u8') || s.includes('.mpd') || s.includes('.mp4')));
             }
         """)
         
