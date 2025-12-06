@@ -4,7 +4,7 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
-packages = ["chromedriver", "chromium", "geckodriver", "gitFull", "openssl", "playwright-driver", "postgresql", "nspr", "nss", "dbus", "at-spi2-atk", "cups", "xorg.libxcb", "libxkbcommon", "at-spi2-core", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXfixes", "mesa", "cairo", "pango", "alsa-lib"]
+packages = ["chromedriver", "chromium", "geckodriver", "gitFull", "openssl", "playwright-driver", "postgresql", "nspr", "nss", "dbus", "at-spi2-atk", "cups", "xorg.libxcb", "libxkbcommon", "at-spi2-core", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXfixes", "mesa", "cairo", "pango", "alsa-lib", "xorg.libXrandr", "xorg.libXi", "xorg.libXtst", "xorg.libXScrnSaver", "libdrm"]
 
 [workflows]
 runButton = "Project"
@@ -35,6 +35,10 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
+localPort = 39575
+externalPort = 4200
+
+[[ports]]
 localPort = 44459
 externalPort = 3001
 exposeLocalhost = true
@@ -57,3 +61,9 @@ exposeLocalhost = true
 [deployment]
 deploymentTarget = "autoscale"
 run = ["gunicorn", "--bind", "0.0.0.0:5000", "main:app"]
+
+[userenv]
+
+[userenv.shared]
+PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true"
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"

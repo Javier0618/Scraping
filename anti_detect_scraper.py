@@ -66,10 +66,17 @@ class AntiDetectScraper:
             '--tz=America/New_York',
         ]
         
+        # Use system Chromium from Nix (Replit environment)
+        import subprocess
+        try:
+            chromium_path = subprocess.check_output(['which', 'chromium']).decode().strip()
+        except:
+            chromium_path = '/nix/store/qa9cnw4v5xkxyip6mb9kxqfq1z4x2dx1-chromium-138.0.7204.100/bin/chromium'
+        
         self.browser = await self._playwright.chromium.launch(
             headless=self.headless,
             args=chrome_args,
-            channel=None,
+            executable_path=chromium_path,
         )
         
         self.context = await self.browser.new_context(
