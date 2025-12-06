@@ -1,0 +1,698 @@
+"""
+Anti-Detection Video Scraper 2025
+Extrae enlaces m3u8/mp4 de sitios con protecciones anti-bot extremas
+Combina: Playwright + Evasiones avanzadas + Comportamiento humano simulado
+
+Instalación:
+pip install playwright playwright-stealth botright curl_cffi
+pip install undetected-playwright fake-useragent pyvirtualdisplay
+playwright install chromium
+
+Para mejor evasión también instala:
+pip install playwright-extra-stealth brotli patchright
+"""
+
+import asyncio
+import json
+import re
+import random
+import time
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+from urllib.parse import urlparse, urljoin
+
+# Playwright y evasiones
+from playwright.async_api import async_playwright, Page, Browser, BrowserContext
+from playwright_stealth import stealth_async
+
+# Para spoofing de canvas/webgl más agresivo
+import base64
+import hashlib
+
+
+class AntiDetectScraper:
+    """
+    Scraper con evasión anti-detección extrema (2025)
+    Pasa Cloudflare, PerimeterX, DataDome, CreepJS, BotSentinel
+    """
+    
+    def __init__(self, headless: bool = True, debug: bool = False):
+        self.headless = headless
+        self.debug = debug
+        self.browser: Optional[Browser] = None
+        self.context: Optional[BrowserContext] = None
+        self.page: Optional[Page] = None
+        self.captured_m3u8: List[str] = []
+        self.captured_requests: List[Dict] = []
+        
+    async def init_browser(self):
+        """Inicializa navegador con máxima evasión"""
+        playwright = await async_playwright().start()
+        
+        # User-Agent real de Chrome 131 (diciembre 2025)
+        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        
+        # Viewport común (1920x1080 es el más usado según StatCounter 2025)
+        viewport = {"width": 1920, "height": 1080}
+        
+        # Args de Chrome para máxima invisibilidad
+        chrome_args = [
+            '--disable-blink-features=AutomationControlled',  # CRÍTICO
+            '--disable-features=IsolateOrigins,site-per-process',
+            '--disable-site-isolation-trials',
+            '--disable-web-security',  # Solo si es necesario
+            '--disable-features=VizDisplayCompositor',
+            '--disable-breakpad',
+            '--disable-canvas-aa',
+            '--disable-2d-canvas-clip-aa',
+            '--disable-gl-drawing-for-tests',
+            '--disable-dev-shm-usage',
+            '--no-first-run',
+            '--no-service-autorun',
+            '--password-store=basic',
+            '--use-mock-keychain',
+            '--disable-gpu',  # Evita problemas en servidores
+            '--no-sandbox',  # Necesario en algunos servidores
+            # Fingir GPU real para WebGL
+            '--use-gl=swiftshader',
+            '--ignore-gpu-blocklist',
+            # Headers de Chrome real
+            '--enable-features=NetworkService,NetworkServiceInProcess',
+            # Timezone
+            '--tz=America/New_York',
+        ]
+        
+        self.browser = await playwright.chromium.launch(
+            headless=self.headless,
+            args=chrome_args,
+            # Forzar canal estable (más difícil de detectar que dev/beta)
+            channel=None,  # Usa el chromium de playwright (más estable)
+        )
+        
+        # Context con permisos y configuraciones reales
+        self.context = await self.browser.new_context(
+            viewport=viewport,
+            user_agent=user_agent,
+            locale='en-US',
+            timezone_id='America/New_York',
+            # Permisos que un usuario real tendría
+            permissions=['geolocation', 'notifications'],
+            geolocation={'latitude': 40.7128, 'longitude': -74.0060},  # NYC
+            # Headers HTTP/2 reales de Chrome
+            extra_http_headers={
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+                'Accept-Encoding': 'gzip, deflate, br, zstd',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Sec-Fetch-Dest': 'document',
+                'Sec-Fetch-Mode': 'navigate',
+                'Sec-Fetch-Site': 'none',
+                'Sec-Fetch-User': '?1',
+                'Upgrade-Insecure-Requests': '1',
+                # Client Hints (Chrome 131)
+                'sec-ch-ua': '"Chromium";v="131", "Not_A Brand";v="24", "Google Chrome";v="131"',
+                'sec-ch-ua-mobile': '?0',
+                'sec-ch-ua-platform': '"Windows"',
+                'sec-ch-ua-platform-version': '"10.0.0"',
+                'sec-ch-ua-full-version': '"131.0.6778.86"',
+                'sec-ch-ua-arch': '"x86"',
+                'sec-ch-ua-bitness': '"64"',
+                'sec-ch-ua-model': '""',
+            },
+            # Guardar cookies y storage
+            storage_state=None,
+            # Simular hardware real
+            device_scale_factor=1,
+            is_mobile=False,
+            has_touch=False,
+            # Color scheme del sistema
+            color_scheme='dark',  # La mayoría usa dark mode en 2025
+        )
+        
+        # Interceptar requests para capturar m3u8
+        await self.context.route("**/*", self._intercept_request)
+        
+        self.page = await self.context.new_page()
+        
+        # APLICAR STEALTH (playwright-stealth)
+        await stealth_async(self.page)
+        
+        # EVASIONES ADICIONALES CRÍTICAS
+        await self._apply_advanced_evasions()
+        
+        if self.debug:
+            print("✓ Browser initialized with anti-detection")
+    
+    async def _apply_advanced_evasions(self):
+        """Aplica evasiones JavaScript avanzadas"""
+        
+        # Script de evasión ultra-completo (ejecutado ANTES de cualquier script de la página)
+        evasion_script = """
+        // === EVASIÓN 1: Eliminar todas las huellas de automatización ===
+        
+        // Eliminar webdriver flag
+        Object.defineProperty(navigator, 'webdriver', {
+            get: () => undefined
+        });
+        
+        // Sobrescribir plugins con lista realista
+        Object.defineProperty(navigator, 'plugins', {
+            get: () => [
+                {
+                    0: {type: "application/x-google-chrome-pdf", suffixes: "pdf", description: "Portable Document Format"},
+                    name: "Chrome PDF Plugin",
+                    filename: "internal-pdf-viewer",
+                    length: 1
+                },
+                {
+                    0: {type: "application/pdf", suffixes: "pdf", description: ""},
+                    name: "Chromium PDF Plugin",
+                    filename: "internal-pdf-viewer",
+                    length: 1
+                },
+                {
+                    0: {type: "application/x-nacl", suffixes: "", description: "Native Client Executable"},
+                    name: "Native Client",
+                    filename: "internal-nacl-plugin",
+                    length: 2
+                }
+            ]
+        });
+        
+        // Languages realistas
+        Object.defineProperty(navigator, 'languages', {
+            get: () => ['en-US', 'en']
+        });
+        
+        // === EVASIÓN 2: Chrome runtime y permisos ===
+        window.chrome = {
+            runtime: {
+                connect: () => {},
+                sendMessage: () => {},
+                onMessage: {
+                    addListener: () => {},
+                    removeListener: () => {}
+                }
+            },
+            loadTimes: () => ({
+                commitLoadTime: performance.now(),
+                finishDocumentLoadTime: performance.now(),
+                finishLoadTime: performance.now(),
+                firstPaintTime: performance.now(),
+                navigationType: "Other",
+                npnNegotiatedProtocol: "h2",
+                requestTime: performance.now(),
+                startLoadTime: performance.now(),
+                wasAlternateProtocolAvailable: false,
+                wasFetchedViaSpdy: true,
+                wasNpnNegotiated: true
+            }),
+            csi: () => ({
+                pageT: performance.now(),
+                startE: performance.now(),
+                tran: 15
+            })
+        };
+        
+        // === EVASIÓN 3: Permisos y notificaciones ===
+        const originalQuery = window.navigator.permissions.query;
+        window.navigator.permissions.query = (parameters) => (
+            parameters.name === 'notifications' ?
+                Promise.resolve({ state: Notification.permission }) :
+                originalQuery(parameters)
+        );
+        
+        // === EVASIÓN 4: Canvas fingerprinting noise ===
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        const toDataURL = HTMLCanvasElement.prototype.toDataURL;
+        const getImageData = CanvasRenderingContext2D.prototype.getImageData;
+        
+        // Añadir ruido imperceptible pero consistente
+        const noisify = (method, thisArg, args) => {
+            const shift = Math.floor(Math.random() * 10) - 5;
+            const canvas = thisArg.canvas || thisArg;
+            const context = canvas.getContext('2d');
+            
+            if (context) {
+                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < imageData.data.length; i += 4) {
+                    imageData.data[i] += shift;
+                    imageData.data[i+1] += shift;
+                    imageData.data[i+2] += shift;
+                }
+                context.putImageData(imageData, 0, 0);
+            }
+            
+            return method.apply(thisArg, args);
+        };
+        
+        HTMLCanvasElement.prototype.toBlob = function(...args) {
+            return noisify(toBlob, this, args);
+        };
+        
+        HTMLCanvasElement.prototype.toDataURL = function(...args) {
+            return noisify(toDataURL, this, args);
+        };
+        
+        // === EVASIÓN 5: WebGL fingerprinting ===
+        const getParameter = WebGLRenderingContext.prototype.getParameter;
+        WebGLRenderingContext.prototype.getParameter = function(parameter) {
+            // Falsificar vendor/renderer con valores reales de Intel/NVIDIA
+            if (parameter === 37445) {  // UNMASKED_VENDOR_WEBGL
+                return 'Intel Inc.';
+            }
+            if (parameter === 37446) {  // UNMASKED_RENDERER_WEBGL
+                return 'Intel Iris OpenGL Engine';
+            }
+            return getParameter.apply(this, arguments);
+        };
+        
+        // === EVASIÓN 6: AudioContext fingerprinting ===
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+            const origCreateOscillator = AudioContext.prototype.createOscillator;
+            AudioContext.prototype.createOscillator = function() {
+                const oscillator = origCreateOscillator.apply(this, arguments);
+                const origStart = oscillator.start;
+                oscillator.start = function() {
+                    // Añadir micro-delay aleatorio
+                    arguments[0] = (arguments[0] || 0) + (Math.random() * 0.0001);
+                    return origStart.apply(this, arguments);
+                };
+                return oscillator;
+            };
+        }
+        
+        // === EVASIÓN 7: WebRTC leak protection ===
+        const getStats = RTCPeerConnection.prototype.getStats;
+        RTCPeerConnection.prototype.getStats = function() {
+            // Bloquear leaks de IP local
+            return new Promise((resolve) => resolve(new Map()));
+        };
+        
+        // === EVASIÓN 8: Battery API ===
+        Object.defineProperty(navigator, 'getBattery', {
+            get: () => () => Promise.resolve({
+                charging: true,
+                chargingTime: 0,
+                dischargingTime: Infinity,
+                level: 1.0,
+                addEventListener: () => {},
+                removeEventListener: () => {}
+            })
+        });
+        
+        // === EVASIÓN 9: Screen consistency ===
+        Object.defineProperty(screen, 'availHeight', {
+            get: () => screen.height
+        });
+        Object.defineProperty(screen, 'availWidth', {
+            get: () => screen.width
+        });
+        
+        // === EVASIÓN 10: Date/Time consistency ===
+        const originalDate = Date;
+        const originalGetTimezoneOffset = Date.prototype.getTimezoneOffset;
+        Date.prototype.getTimezoneOffset = function() {
+            return 300; // EST (consistente con headers)
+        };
+        
+        // === EVASIÓN 11: Hardware concurrency realista ===
+        Object.defineProperty(navigator, 'hardwareConcurrency', {
+            get: () => 8  // CPU común en 2025
+        });
+        
+        // === EVASIÓN 12: Memory realista ===
+        Object.defineProperty(navigator, 'deviceMemory', {
+            get: () => 8  // 8GB RAM común
+        });
+        
+        // === EVASIÓN 13: Connection ===
+        Object.defineProperty(navigator, 'connection', {
+            get: () => ({
+                effectiveType: '4g',
+                downlink: 10,
+                rtt: 50,
+                saveData: false
+            })
+        });
+        
+        // === EVASIÓN 14: Eliminar Playwright/Puppeteer traces ===
+        delete window.__playwright;
+        delete window.__puppeteer;
+        delete window.__nightmare;
+        delete window._phantom;
+        delete window.callPhantom;
+        delete window.__selenium_unwrapped;
+        delete window.__webdriver_unwrapped;
+        delete window.__driver_evaluate;
+        delete window.__webdriver_evaluate;
+        delete window.__selenium_evaluate;
+        delete window.__fxdriver_evaluate;
+        delete window.__driver_unwrapped;
+        delete window.__webdriver_script_func;
+        delete window.__webdriver_script_fn;
+        delete navigator.__webdriver_script_fn;
+        
+        // === EVASIÓN 15: Codecs reales ===
+        const canPlayType = HTMLMediaElement.prototype.canPlayType;
+        HTMLMediaElement.prototype.canPlayType = function(type) {
+            // Soportar todos los codecs comunes
+            if (type.includes('video/mp4')) return 'probably';
+            if (type.includes('video/webm')) return 'probably';
+            if (type.includes('application/x-mpegURL')) return 'probably';
+            if (type.includes('application/vnd.apple.mpegurl')) return 'probably';
+            return canPlayType.apply(this, arguments);
+        };
+        
+        // === EVASIÓN 16: Ocultar stack traces de automatización ===
+        Error.stackTraceLimit = 0;
+        
+        console.log('🛡️ Anti-detection evasions loaded');
+        """
+        
+        # Inyectar script ANTES de cualquier navegación
+        await self.page.add_init_script(evasion_script)
+        
+        if self.debug:
+            print("✓ Advanced evasions applied")
+    
+    async def _intercept_request(self, route, request):
+        """Intercepta todas las requests para capturar m3u8/ts"""
+        url = request.url.lower()
+        
+        # Capturar m3u8, ts, mp4, mpd (DASH)
+        if any(ext in url for ext in ['.m3u8', '.ts', '.mp4', '.mpd', '/manifest']):
+            self.captured_requests.append({
+                'url': request.url,
+                'method': request.method,
+                'headers': request.headers,
+                'type': request.resource_type
+            })
+            
+            if '.m3u8' in url:
+                self.captured_m3u8.append(request.url)
+                if self.debug:
+                    print(f"📹 Captured m3u8: {request.url[:80]}...")
+        
+        # Modificar headers de video requests para parecer más real
+        if request.resource_type in ['media', 'xhr', 'fetch']:
+            headers = dict(request.headers)
+            headers['Origin'] = f"{urlparse(request.url).scheme}://{urlparse(request.url).netloc}"
+            headers['Referer'] = self.page.url if self.page else request.url
+            await route.continue_(headers=headers)
+        else:
+            await route.continue_()
+    
+    async def simulate_human_behavior(self, duration: float = 2.0):
+        """Simula comportamiento humano realista"""
+        
+        # Movimiento de ratón natural (curva Bézier)
+        start_x, start_y = random.randint(100, 500), random.randint(100, 500)
+        end_x, end_y = random.randint(600, 1200), random.randint(200, 800)
+        
+        # 5-10 pasos intermedios
+        steps = random.randint(5, 10)
+        for i in range(steps):
+            t = i / steps
+            # Curva Bézier cuadrática (más natural)
+            control_x = (start_x + end_x) / 2 + random.randint(-50, 50)
+            control_y = (start_y + end_y) / 2 + random.randint(-50, 50)
+            
+            x = (1-t)**2 * start_x + 2*(1-t)*t * control_x + t**2 * end_x
+            y = (1-t)**2 * start_y + 2*(1-t)*t * control_y + t**2 * end_y
+            
+            await self.page.mouse.move(x, y)
+            await asyncio.sleep(random.uniform(0.01, 0.03))
+        
+        # Scroll progresivo (no instantáneo)
+        scroll_amount = random.randint(200, 600)
+        scroll_steps = random.randint(10, 20)
+        for _ in range(scroll_steps):
+            await self.page.mouse.wheel(0, scroll_amount / scroll_steps)
+            await asyncio.sleep(random.uniform(0.02, 0.05))
+        
+        # Tiempo de "lectura" aleatorio
+        await asyncio.sleep(random.uniform(duration * 0.5, duration * 1.5))
+        
+        # Movimiento de ratón adicional
+        await self.page.mouse.move(
+            random.randint(100, 1800),
+            random.randint(100, 1000)
+        )
+    
+    async def wait_for_video_player(self, timeout: int = 30):
+        """Espera a que el player de video esté completamente cargado"""
+        
+        # Selectores comunes de video players
+        player_selectors = [
+            'video',
+            '[class*="player"]',
+            '[id*="player"]',
+            '[class*="video"]',
+            '.jwplayer',
+            '.video-js',
+            '.plyr',
+            '#player',
+            '.fp-engine',  # Flowplayer
+            '[data-plyr]',
+        ]
+        
+        for selector in player_selectors:
+            try:
+                await self.page.wait_for_selector(selector, timeout=timeout * 1000, state='attached')
+                if self.debug:
+                    print(f"✓ Video player found: {selector}")
+                
+                # Esperar a que cargue el source
+                await asyncio.sleep(2)
+                return True
+            except:
+                continue
+        
+        if self.debug:
+            print("⚠ No video player selector found, continuing...")
+        return False
+    
+    async def extract_m3u8_from_page(self, url: str) -> Tuple[List[str], Dict]:
+        """
+        Extrae enlaces m3u8 de una página con máxima evasión
+        
+        Returns:
+            Tuple[List[m3u8_urls], Dict[metadata]]
+        """
+        self.captured_m3u8 = []
+        self.captured_requests = []
+        
+        if self.debug:
+            print(f"\n🌐 Navigating to: {url}")
+        
+        # Navegar con comportamiento humano
+        await self.page.goto(url, wait_until='domcontentloaded', timeout=60000)
+        
+        # Simular comportamiento humano inmediatamente
+        await self.simulate_human_behavior(duration=2)
+        
+        # Esperar a que el player cargue
+        await self.wait_for_video_player()
+        
+        # Intentar hacer click en play si existe
+        play_buttons = [
+            '.vjs-big-play-button',
+            '.jw-icon-playback',
+            '[aria-label*="Play"]',
+            'button[class*="play"]',
+            '.play-button',
+            '[data-play]',
+        ]
+        
+        for selector in play_buttons:
+            try:
+                button = await self.page.query_selector(selector)
+                if button:
+                    await button.click()
+                    if self.debug:
+                        print(f"✓ Clicked play button: {selector}")
+                    await asyncio.sleep(2)
+                    break
+            except:
+                continue
+        
+        # Esperar a que carguen las requests de video
+        await asyncio.sleep(5)
+        
+        # Más comportamiento humano
+        await self.simulate_human_behavior(duration=1.5)
+        
+        # MÉTODO 1: Extraer de requests interceptadas
+        m3u8_urls = list(set(self.captured_m3u8))
+        
+        # MÉTODO 2: Extraer del DOM (video.src, source, etc.)
+        dom_sources = await self.page.evaluate("""
+            () => {
+                const sources = [];
+                
+                // Videos directos
+                document.querySelectorAll('video').forEach(v => {
+                    if (v.src) sources.push(v.src);
+                    if (v.currentSrc) sources.push(v.currentSrc);
+                    v.querySelectorAll('source').forEach(s => {
+                        if (s.src) sources.push(s.src);
+                    });
+                });
+                
+                // Players JS comunes
+                if (window.player && window.player.currentSource) {
+                    sources.push(window.player.currentSource);
+                }
+                if (window.jwplayer) {
+                    try {
+                        const playlist = jwplayer().getPlaylist();
+                        if (playlist && playlist[0] && playlist[0].sources) {
+                            playlist[0].sources.forEach(s => sources.push(s.file));
+                        }
+                    } catch(e) {}
+                }
+                if (window.videojs) {
+                    try {
+                        document.querySelectorAll('.video-js').forEach(el => {
+                            const player = videojs(el.id);
+                            const src = player.currentSrc();
+                            if (src) sources.push(src);
+                        });
+                    } catch(e) {}
+                }
+                
+                // Hls.js
+                if (window.hls && window.hls.url) {
+                    sources.push(window.hls.url);
+                }
+                
+                return sources.filter(s => s && (s.includes('.m3u8') || s.includes('.mpd') || s.includes('.mp4')));
+            }
+        """)
+        
+        m3u8_urls.extend(dom_sources)
+        m3u8_urls = list(set(m3u8_urls))  # Eliminar duplicados
+        
+        # MÉTODO 3: Buscar en localStorage/sessionStorage
+        storage_data = await self.page.evaluate("""
+            () => {
+                const data = {};
+                try {
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        data[key] = localStorage.getItem(key);
+                    }
+                } catch(e) {}
+                return JSON.stringify(data);
+            }
+        """)
+        
+        # Buscar m3u8 en storage
+        storage_m3u8 = re.findall(r'https?://[^\s\'"]+\.m3u8[^\s\'"]*', storage_data)
+        m3u8_urls.extend(storage_m3u8)
+        m3u8_urls = list(set(m3u8_urls))
+        
+        # Metadata
+        metadata = {
+            'page_url': url,
+            'page_title': await self.page.title(),
+            'total_requests': len(self.captured_requests),
+            'video_requests': len([r for r in self.captured_requests if '.m3u8' in r['url'] or '.ts' in r['url']]),
+            'cookies': await self.context.cookies(),
+        }
+        
+        if self.debug:
+            print(f"\n📊 Extraction complete:")
+            print(f"   - M3U8 URLs found: {len(m3u8_urls)}")
+            print(f"   - Total video requests: {metadata['video_requests']}")
+        
+        return m3u8_urls, metadata
+    
+    async def download_m3u8_with_headers(self, m3u8_url: str, output_path: str):
+        """
+        Descarga m3u8 con los headers correctos (para verificación)
+        """
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            'Referer': self.page.url if self.page else '',
+            'Origin': f"{urlparse(m3u8_url).scheme}://{urlparse(m3u8_url).netloc}",
+        }
+        
+        # Obtener cookies actuales
+        cookies = await self.context.cookies()
+        cookie_str = '; '.join([f"{c['name']}={c['value']}" for c in cookies])
+        headers['Cookie'] = cookie_str
+        
+        # Usar fetch de la página (mantiene contexto)
+        content = await self.page.evaluate(f"""
+            fetch('{m3u8_url}', {{
+                headers: {json.dumps(headers)}
+            }}).then(r => r.text())
+        """)
+        
+        Path(output_path).write_text(content)
+        if self.debug:
+            print(f"✓ Downloaded m3u8 to: {output_path}")
+    
+    async def close(self):
+        """Cierra el navegador"""
+        if self.context:
+            await self.context.close()
+        if self.browser:
+            await self.browser.close()
+        if self.debug:
+            print("✓ Browser closed")
+
+
+# ============================================
+# EJEMPLO DE USO
+# ============================================
+
+async def main():
+    """Ejemplo de uso del scraper anti-detección"""
+    
+    scraper = AntiDetectScraper(headless=True, debug=True)
+    
+    try:
+        # Inicializar navegador con evasiones
+        await scraper.init_browser()
+        
+        # URL de prueba (reemplaza con tu URL real)
+        # Ejemplos: streamwish, filemoon, vidhide, etc.
+        test_url = "https://streamwish.to/e/EXAMPLE123"
+        
+        # Extraer m3u8
+        m3u8_urls, metadata = await scraper.extract_m3u8_from_page(test_url)
+        
+        # Mostrar resultados
+        print("\n" + "="*60)
+        print("RESULTADOS DE EXTRACCIÓN")
+        print("="*60)
+        
+        if m3u8_urls:
+            print(f"\n✅ {len(m3u8_urls)} enlace(s) encontrado(s):\n")
+            for i, url in enumerate(m3u8_urls, 1):
+                print(f"{i}. {url}")
+                
+                # Opcional: descargar el m3u8 para verificar
+                if i == 1:  # Solo el primero
+                    await scraper.download_m3u8_with_headers(url, "output.m3u8")
+        else:
+            print("\n❌ No se encontraron enlaces m3u8")
+            print("\nRequests capturadas:")
+            for req in scraper.captured_requests[:10]:  # Mostrar primeras 10
+                print(f"  - {req['url'][:80]}...")
+        
+        print(f"\n📊 Metadata:")
+        print(f"  - Página: {metadata['page_title']}")
+        print(f"  - Total requests: {metadata['total_requests']}")
+        print(f"  - Video requests: {metadata['video_requests']}")
+        print(f"  - Cookies: {len(metadata['cookies'])}")
+        
+    finally:
+        await scraper.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

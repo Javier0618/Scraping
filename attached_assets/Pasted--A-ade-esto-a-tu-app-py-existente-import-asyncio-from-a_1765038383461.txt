@@ -1,0 +1,105 @@
+# Añade esto a tu app.py existente
+
+import asyncio
+from anti_detect_scraper import AntiDetectScraper  # El archivo anterior
+
+# Nueva función para extracción .mp4 con máxima evasión
+async def extract_direct_link_anti_detect(embed_url: str, server_name: str) -> dict:
+    """
+    Extrae enlace directo usando anti-detection extremo
+    """
+    scraper = AntiDetectScraper(headless=True, debug=True)
+    
+    try:
+        await scraper.init_browser()
+        m3u8_urls, metadata = await scraper.extract_m3u8_from_page(embed_url)
+        
+        if m3u8_urls:
+            # Priorizar mp4 > m3u8
+            mp4_urls = [u for u in m3u8_urls if '.mp4' in u.lower()]
+            best_url = mp4_urls[0] if mp4_urls else m3u8_urls[0]
+            
+            video_type = 'mp4' if '.mp4' in best_url.lower() else 'm3u8'
+            
+            # Obtener headers necesarios
+            cookies = await scraper.context.cookies()
+            referer = scraper.page.url
+            origin = f"{urlparse(embed_url).scheme}://{urlparse(embed_url).netloc}"
+            
+            return {
+                'status': 'success',
+                'direct_link': best_url,
+                'type': video_type,
+                'server': server_name,
+                'referer': referer,
+                'origin': origin,
+                'cookies': cookies,
+                'all_links': [{'url': u, 'type': 'mp4' if '.mp4' in u else 'm3u8'} for u in m3u8_urls],
+                'note': 'Extraído con anti-detección avanzada'
+            }
+        else:
+            return {
+                'status': 'error',
+                'message': 'No se encontró video (posible protección anti-bot activa)',
+                'server': server_name
+            }
+    
+    except Exception as e:
+        return {
+            'status': 'error',
+            'message': f'Error: {str(e)}',
+            'server': server_name
+        }
+    finally:
+        await scraper.close()
+
+
+# Modifica tu endpoint /extract_direct existente:
+@app.route('/extract_direct', methods=['POST'])
+def extract_direct():
+    embed_url = request.form.get('embed_url')
+    server_name = request.form.get('server_name', 'unknown')
+    
+    print(f"\n🚀 Using ANTI-DETECTION mode for: {embed_url}")
+    
+    # Ejecutar scraper anti-detección
+    result = asyncio.run(extract_direct_link_anti_detect(embed_url, server_name))
+    
+    return jsonify(result)
+
+
+# También puedes crear un endpoint específico para pruebas
+@app.route('/extract_direct_test', methods=['POST'])
+def extract_direct_test():
+    """
+    Endpoint de prueba que muestra TODO el proceso
+    """
+    embed_url = request.form.get('embed_url')
+    
+    scraper = AntiDetectScraper(headless=False, debug=True)  # headless=False para ver
+    
+    async def test_extraction():
+        try:
+            await scraper.init_browser()
+            
+            # Navegar y esperar
+            await scraper.page.goto(embed_url, wait_until='networkidle')
+            await scraper.simulate_human_behavior(duration=3)
+            
+            # Tomar screenshot para debug
+            await scraper.page.screenshot(path='debug_screenshot.png')
+            
+            # Extraer
+            m3u8_urls, metadata = await scraper.extract_m3u8_from_page(embed_url)
+            
+            return {
+                'status': 'success',
+                'urls': m3u8_urls,
+                'metadata': metadata,
+                'screenshot': 'debug_screenshot.png'
+            }
+        finally:
+            await scraper.close()
+    
+    result = asyncio.run(test_extraction())
+    return jsonify(result)
