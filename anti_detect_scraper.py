@@ -19,6 +19,55 @@ import base64
 import hashlib
 
 
+def unpack_js(packed_code):
+    """Decodifica JavaScript empaquetado (eval(function(p,a,c,k,e,d)...))"""
+    try:
+        import re
+        
+        # Buscar el patron packed
+        pattern = r"eval\(function\(p,a,c,k,e,[rd]\).*?\.split\('\|'\)\)\)"
+        match = re.search(pattern, packed_code, re.DOTALL)
+        if not match:
+            return None
+        
+        packed = match.group(0)
+        
+        # Extraer los parametros
+        params_pattern = r"\},'([^']+)',(\d+),(\d+),'([^']+)'\.split"
+        params_match = re.search(params_pattern, packed)
+        if not params_match:
+            return None
+        
+        p_code = params_match.group(1)
+        a = int(params_match.group(2))
+        c = int(params_match.group(3))
+        k = params_match.group(4).split('|')
+        
+        # Funcion para convertir numero a base
+        def int_to_base(num, base):
+            if num < base:
+                return k[num] if num < len(k) and k[num] else str(num)
+            result = ""
+            while num:
+                result = (k[num % base] if num % base < len(k) and k[num % base] else str(num % base)) + result
+                num //= base
+            return result
+        
+        # Reemplazar
+        def replacer(match):
+            word = match.group(0)
+            try:
+                idx = int(word, a) if a > 10 else int(word)
+                return k[idx] if idx < len(k) and k[idx] else word
+            except:
+                return word
+        
+        result = re.sub(r'\b\w+\b', replacer, p_code)
+        return result
+    except Exception as e:
+        return None
+
+
 class AntiDetectScraper:
     """
     Scraper con evasión anti-detección extrema (2025)
@@ -429,9 +478,19 @@ class AntiDetectScraper:
         
         await self.page.goto(url, wait_until='domcontentloaded', timeout=60000)
         
+        # Esperar que la pagina cargue completamente
+        await asyncio.sleep(3)
+        
         await self.simulate_human_behavior(duration=2)
         
         await self.wait_for_video_player()
+        
+        # Intentar hacer click en el centro de la pagina para activar el video
+        try:
+            await self.page.mouse.click(960, 400)
+            await asyncio.sleep(2)
+        except:
+            pass
         
         play_buttons = [
             '.vjs-big-play-button',
@@ -440,6 +499,10 @@ class AntiDetectScraper:
             'button[class*="play"]',
             '.play-button',
             '[data-play]',
+            '.jw-video',
+            'video',
+            '#player',
+            '.plyr__video-wrapper',
         ]
         
         for selector in play_buttons:
@@ -448,13 +511,13 @@ class AntiDetectScraper:
                 if button:
                     await button.click()
                     if self.debug:
-                        print(f"✓ Clicked play button: {selector}")
+                        print(f"Clicked: {selector}")
                     await asyncio.sleep(2)
-                    break
             except:
                 continue
         
-        await asyncio.sleep(5)
+        # Esperar mas tiempo para que el video empiece a cargar
+        await asyncio.sleep(8)
         
         await self.simulate_human_behavior(duration=1.5)
         
@@ -529,6 +592,15 @@ class AntiDetectScraper:
         
         # Also search in page source for packed/obfuscated URLs
         page_source = await self.page.content()
+        
+        # Intentar decodificar JavaScript empaquetado (packed JS)
+        unpacked = unpack_js(page_source)
+        if unpacked:
+            if self.debug:
+                print("Decoded packed JavaScript")
+            # Buscar URLs en el codigo decodificado
+            unpacked_urls = re.findall(r'https?://[^\s"\'\<\>\\]+\.m3u8[^\s"\'\<\>\\]*', unpacked)
+            m3u8_urls.extend(unpacked_urls)
         
         # Common patterns for streamwish/filemoon/vidhide
         patterns = [
