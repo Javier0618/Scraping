@@ -960,43 +960,63 @@
                 </div>
                 
                 <div class="extraction-options" id="extractionOptions">
-                    <div class="season-episode-fields" id="specificFields">
-                        <div class="field-group">
-                            <label for="season">Temporada (opcional)</label>
-                            <input type="number" id="season" name="season" placeholder="ej: 1" min="1">
-                        </div>
-                        <div class="field-group">
-                            <label for="episode">Episodio (opcional)</label>
-                            <input type="number" id="episode" name="episode" placeholder="ej: 1" min="1">
-                        </div>
-                    </div>
-                    
-                    <h3>Opciones de extraccion:</h3>
+                    <h3>Modo de extraccion para series:</h3>
                     
                     <div class="radio-option">
-                        <input type="checkbox" id="extract_full_series" name="extract_full_series">
-                        <label for="extract_full_series">Extraer serie completa (todas las temporadas y episodios)</label>
+                        <input type="radio" id="mode_single" name="extraction_mode" value="single" checked>
+                        <label for="mode_single">Episodio unico</label>
+                    </div>
+                    
+                    <div class="season-episode-fields" id="singleFields">
+                        <div class="field-group">
+                            <label for="season">Temporada</label>
+                            <input type="number" id="season" name="season" placeholder="ej: 1" min="1" value="1">
+                        </div>
+                        <div class="field-group">
+                            <label for="episode">Episodio</label>
+                            <input type="number" id="episode" name="episode" placeholder="ej: 1" min="1" value="1">
+                        </div>
                     </div>
                     
                     <div class="radio-option">
                         <input type="radio" id="mode_season" name="extraction_mode" value="full_season">
-                        <label for="mode_season">Extraer temporada completa</label>
+                        <label for="mode_season">Temporada completa (todos los episodios de una temporada)</label>
+                    </div>
+                    
+                    <div class="season-episode-fields" id="fullSeasonFields" style="display: none;">
+                        <div class="field-group">
+                            <label for="season_full">Temporada</label>
+                            <input type="number" id="season_full" name="season_full" placeholder="ej: 1" min="1" value="1">
+                        </div>
+                        <div class="field-group">
+                            <label for="total_episodes">Total de episodios</label>
+                            <input type="number" id="total_episodes" name="total_episodes" placeholder="ej: 10" min="1">
+                        </div>
                     </div>
                     
                     <div class="radio-option">
                         <input type="radio" id="mode_range" name="extraction_mode" value="season_range">
-                        <label for="mode_range">Extraer rango de temporadas</label>
+                        <label for="mode_range">Rango de episodios (del episodio X al Y de una temporada)</label>
                     </div>
                     
-                    <div class="season-range-fields" id="rangeFields" style="display: none;">
+                    <div class="season-episode-fields" id="rangeFields" style="display: none;">
                         <div class="field-group">
-                            <label for="season_start">Temporada inicial</label>
-                            <input type="number" id="season_start" name="season_start" placeholder="ej: 1" min="1">
+                            <label for="season_range">Temporada</label>
+                            <input type="number" id="season_range" name="season_range" placeholder="ej: 1" min="1" value="1">
                         </div>
                         <div class="field-group">
-                            <label for="season_end">Temporada final</label>
-                            <input type="number" id="season_end" name="season_end" placeholder="ej: 3" min="1">
+                            <label for="start_episode">Episodio inicial</label>
+                            <input type="number" id="start_episode" name="start_episode" placeholder="ej: 1" min="1" value="1">
                         </div>
+                        <div class="field-group" style="grid-column: span 2;">
+                            <label for="end_episode">Episodio final</label>
+                            <input type="number" id="end_episode" name="end_episode" placeholder="ej: 5" min="1">
+                        </div>
+                    </div>
+                    
+                    <div class="radio-option">
+                        <input type="checkbox" id="extract_full_series" name="extract_full_series">
+                        <label for="extract_full_series">Extraer serie completa (todas las temporadas - requiere datos de TMDB)</label>
                     </div>
                 </div>
                 
@@ -1170,15 +1190,24 @@
         updateCuevanaUrl();
     });
     
-    modeRange.addEventListener('change', () => {
-        rangeFields.style.display = modeRange.checked ? 'grid' : 'none';
-    });
+    const singleFields = document.getElementById('singleFields');
+    const fullSeasonFields = document.getElementById('fullSeasonFields');
+    const modeSingle = document.getElementById('mode_single');
+    const modeSeason = document.getElementById('mode_season');
+    
+    function updateExtractionModeFields() {
+        const selectedMode = document.querySelector('input[name="extraction_mode"]:checked')?.value;
+        
+        singleFields.style.display = selectedMode === 'single' ? 'grid' : 'none';
+        fullSeasonFields.style.display = selectedMode === 'full_season' ? 'grid' : 'none';
+        rangeFields.style.display = selectedMode === 'season_range' ? 'grid' : 'none';
+    }
     
     document.querySelectorAll('input[name="extraction_mode"]').forEach(radio => {
-        radio.addEventListener('change', () => {
-            rangeFields.style.display = modeRange.checked ? 'grid' : 'none';
-        });
+        radio.addEventListener('change', updateExtractionModeFields);
     });
+    
+    updateExtractionModeFields();
     
     const providerTabs = document.querySelectorAll('.provider-tab');
     const providerCheckboxes = document.querySelectorAll('input[name="provider"]');
@@ -1254,14 +1283,44 @@
             }
             
             const extractFullSeries = document.getElementById('extract_full_series').checked;
+            const extractionMode = document.querySelector('input[name="extraction_mode"]:checked')?.value || 'single';
+            
             if (extractFullSeries) {
                 formData.delete('season');
                 formData.delete('episode');
                 formData.set('extraction_mode', 'specific');
+            } else {
+                formData.set('extraction_mode', extractionMode);
+                
+                if (extractionMode === 'single') {
+                    const season = document.getElementById('season').value || '1';
+                    const episode = document.getElementById('episode').value || '1';
+                    formData.set('season', season);
+                    formData.set('episode', episode);
+                } else if (extractionMode === 'full_season') {
+                    const seasonFull = document.getElementById('season_full').value || '1';
+                    const totalEpisodes = document.getElementById('total_episodes').value;
+                    formData.set('season', seasonFull);
+                    formData.set('total_episodes', totalEpisodes);
+                    formData.delete('episode');
+                } else if (extractionMode === 'season_range') {
+                    const seasonRange = document.getElementById('season_range').value || '1';
+                    const startEpisode = document.getElementById('start_episode').value || '1';
+                    const endEpisode = document.getElementById('end_episode').value;
+                    formData.set('season', seasonRange);
+                    formData.set('start_episode', startEpisode);
+                    formData.set('end_episode', endEpisode);
+                    formData.delete('episode');
+                }
             }
             
             const sourceSite = document.getElementById('source_site').value;
             let endpoint = '/extract';
+            
+            if (sourceSite === 'cuevana' && (extractionMode === 'full_season' || extractionMode === 'season_range')) {
+                endpoint = '/extract_cuevana';
+                formData.set('extraction_mode', extractionMode === 'season_range' ? 'range' : extractionMode);
+            }
             
             const response = await fetch(endpoint, {
                 method: 'POST',
