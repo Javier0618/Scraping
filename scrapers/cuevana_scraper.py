@@ -285,6 +285,87 @@ class CuevanaScraper(BaseScraper):
         links = self.extract_from_url(url, servers_to_extract, video_language)
         return links if links else []
     
+    def extract_full_season(self, identifier, season, total_episodes, servers_to_extract=None, video_language='LAT', progress_callback=None):
+        """
+        Extrae todos los episodios de una temporada completa
+        
+        Args:
+            identifier: URL o slug de la serie
+            season: Numero de temporada
+            total_episodes: Total de episodios en la temporada
+            servers_to_extract: Lista de servidores a extraer
+            video_language: Idioma preferido
+            progress_callback: Funcion callback para reportar progreso (episode, total, links)
+        
+        Returns:
+            Dict con episodios y sus enlaces
+        """
+        print(f"--- [DEBUG] Cuevana: Extrayendo temporada {season} completa ({total_episodes} episodios) ---")
+        season_links = {}
+        
+        for episode in range(1, total_episodes + 1):
+            print(f"--- [DEBUG] Cuevana: Extrayendo S{season}E{episode} ---")
+            
+            episode_links = self.extract_series_links(
+                identifier, season, episode, 
+                servers_to_extract, video_language
+            )
+            
+            episode_key = f"S{season}E{episode}"
+            season_links[episode_key] = {
+                'season': season,
+                'episode': episode,
+                'links': episode_links if episode_links else []
+            }
+            
+            if progress_callback:
+                progress_callback(episode, total_episodes, episode_links)
+        
+        return season_links
+    
+    def extract_episode_range(self, identifier, season, start_episode, end_episode, servers_to_extract=None, video_language='LAT', progress_callback=None):
+        """
+        Extrae un rango de episodios de una temporada
+        
+        Args:
+            identifier: URL o slug de la serie
+            season: Numero de temporada
+            start_episode: Episodio inicial
+            end_episode: Episodio final
+            servers_to_extract: Lista de servidores a extraer
+            video_language: Idioma preferido
+            progress_callback: Funcion callback para reportar progreso
+        
+        Returns:
+            Dict con episodios y sus enlaces
+        """
+        print(f"--- [DEBUG] Cuevana: Extrayendo S{season} episodios {start_episode}-{end_episode} ---")
+        range_links = {}
+        
+        total = end_episode - start_episode + 1
+        current = 0
+        
+        for episode in range(start_episode, end_episode + 1):
+            current += 1
+            print(f"--- [DEBUG] Cuevana: Extrayendo S{season}E{episode} ({current}/{total}) ---")
+            
+            episode_links = self.extract_series_links(
+                identifier, season, episode,
+                servers_to_extract, video_language
+            )
+            
+            episode_key = f"S{season}E{episode}"
+            range_links[episode_key] = {
+                'season': season,
+                'episode': episode,
+                'links': episode_links if episode_links else []
+            }
+            
+            if progress_callback:
+                progress_callback(current, total, episode_links)
+        
+        return range_links
+    
     def search_content(self, query, content_type='all'):
         print(f"--- [DEBUG] Cuevana: Buscando '{query}' ({content_type}) ---")
         results = []

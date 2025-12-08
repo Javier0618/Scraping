@@ -748,8 +748,13 @@ def extract_cuevana():
     video_language = request.form.get('video_language', 'LAT')
     season_param = request.form.get('season', '')
     episode_param = request.form.get('episode', '')
+    extraction_mode = request.form.get('extraction_mode', 'single')
+    start_episode = request.form.get('start_episode', '')
+    end_episode = request.form.get('end_episode', '')
+    total_episodes = request.form.get('total_episodes', '')
     
     print(f"--- [DEBUG] Cuevana URL: {cuevana_url}, Type: {is_series}, Servers: {server_to_extract} ---")
+    print(f"--- [DEBUG] Mode: {extraction_mode}, Season: {season_param}, Episodes: {start_episode}-{end_episode}, Total: {total_episodes} ---")
     
     if not cuevana_url:
         return jsonify({'status': 'error', 'message': 'La URL de Cuevana es obligatoria.'})
@@ -759,7 +764,42 @@ def extract_cuevana():
     
     try:
         if is_series:
-            if season_param and episode_param:
+            if extraction_mode == 'full_season' and season_param and total_episodes:
+                season_num = int(season_param)
+                total_eps = int(total_episodes)
+                
+                print(f"--- [DEBUG] Extrayendo temporada {season_num} completa ({total_eps} episodios) ---")
+                season_data = scraper.extract_full_season(
+                    cuevana_url, season_num, total_eps, 
+                    server_to_extract, video_language
+                )
+                
+                season_episodes = {}
+                for ep_key, ep_data in season_data.items():
+                    ep_num = ep_data['episode']
+                    season_episodes[f"Episodio {ep_num}"] = ep_data['links']
+                
+                final_results[f"Temporada {season_num}"] = season_episodes
+                
+            elif extraction_mode == 'range' and season_param and start_episode and end_episode:
+                season_num = int(season_param)
+                start_ep = int(start_episode)
+                end_ep = int(end_episode)
+                
+                print(f"--- [DEBUG] Extrayendo temporada {season_num}, episodios {start_ep}-{end_ep} ---")
+                range_data = scraper.extract_episode_range(
+                    cuevana_url, season_num, start_ep, end_ep,
+                    server_to_extract, video_language
+                )
+                
+                season_episodes = {}
+                for ep_key, ep_data in range_data.items():
+                    ep_num = ep_data['episode']
+                    season_episodes[f"Episodio {ep_num}"] = ep_data['links']
+                
+                final_results[f"Temporada {season_num}"] = season_episodes
+                
+            elif season_param and episode_param:
                 season_num = int(season_param)
                 episode_num = int(episode_param)
                 
