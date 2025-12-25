@@ -34,26 +34,6 @@ outputType = "webview"
 localPort = 5000
 externalPort = 80
 
-[[ports]]
-localPort = 44459
-externalPort = 3001
-exposeLocalhost = true
-
-[[ports]]
-localPort = 45799
-externalPort = 3000
-exposeLocalhost = true
-
-[[ports]]
-localPort = 46927
-externalPort = 3003
-exposeLocalhost = true
-
-[[ports]]
-localPort = 60315
-externalPort = 3002
-exposeLocalhost = true
-
 [deployment]
 deploymentTarget = "autoscale"
 run = ["gunicorn", "--bind", "0.0.0.0:5000", "main:app"]

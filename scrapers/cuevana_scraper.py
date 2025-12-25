@@ -107,18 +107,32 @@ class CuevanaScraper(BaseScraper):
                         })
                         print(f"--- [DEBUG] Servidor encontrado: {server_name} -> {result_url[:60]}... ---")
         
-        language_sections = re.findall(r'"language"\s*:\s*"([^"]+)"[^}]*"list"\s*:\s*\[(.*?)\]', page_source, re.DOTALL)
-        for lang, section in language_sections:
-            section_servers = re.findall(r'\{"cyberlocker"\s*:\s*"([^"]+)"\s*,\s*"result"\s*:\s*"([^"]+)"', section)
-            for cyberlocker, result_url in section_servers:
-                server_name = self.identify_server_from_cyberlocker(cyberlocker)
-                if result_url not in [s['player_url'] for s in servers]:
-                    servers.append({
-                        'server': server_name,
-                        'player_url': result_url.replace('\\/', '/'),
-                        'language': lang,
-                        'cyberlocker': cyberlocker
-                    })
+            language_sections = re.findall(r'"language"\s*:\s*"([^"]+)"[^}]*"list"\s*:\s*\[(.*?)\]', page_source, re.DOTALL)
+            if not language_sections:
+                # Fallback para series que pueden tener estructura simplificada
+                print("--- [DEBUG] Cuevana: Intentando fallback de extracción para series ---")
+                section_servers = re.findall(r'\{"cyberlocker"\s*:\s*"([^"]+)"\s*,\s*"result"\s*:\s*"([^"]+)"', page_source)
+                for cyberlocker, result_url in section_servers:
+                    server_name = self.identify_server_from_cyberlocker(cyberlocker)
+                    if result_url not in [s['player_url'] for s in servers]:
+                        servers.append({
+                            'server': server_name,
+                            'player_url': result_url.replace('\\/', '/'),
+                            'language': 'LAT', # Default
+                            'cyberlocker': cyberlocker
+                        })
+            else:
+                for lang, section in language_sections:
+                    section_servers = re.findall(r'\{"cyberlocker"\s*:\s*"([^"]+)"\s*,\s*"result"\s*:\s*"([^"]+)"', section)
+                    for cyberlocker, result_url in section_servers:
+                        server_name = self.identify_server_from_cyberlocker(cyberlocker)
+                        if result_url not in [s['player_url'] for s in servers]:
+                            servers.append({
+                                'server': server_name,
+                                'player_url': result_url.replace('\\/', '/'),
+                                'language': lang,
+                                'cyberlocker': cyberlocker
+                            })
         
         return servers
     
