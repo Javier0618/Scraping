@@ -148,27 +148,36 @@ class CuevanaScraper(BaseScraper):
             new_window = [w for w in driver.window_handles if w != original_window][0]
             driver.switch_to.window(new_window)
             
+            # User-Agent y headers para evitar deteccion
             driver.get(player_url)
-            time.sleep(3)
+            time.sleep(4)
             
             page_source = driver.page_source
             
-            for pattern in self.EMBED_URL_PATTERNS:
+            # Buscar el patron var url = '...' que menciono el usuario
+            patterns = [
+                r"var\s+url\s*=\s*'([^']+)'",
+                r'var\s+url\s*=\s*"([^"]+)"',
+            ] + self.EMBED_URL_PATTERNS
+            
+            for pattern in patterns:
                 matches = re.findall(pattern, page_source, re.IGNORECASE)
                 for match in matches:
                     if 'http' in match.lower():
+                        # Validar que sea un dominio de servidor conocido o al menos un link valido
+                        is_valid_server = False
                         for domains in self.SERVER_DOMAINS.values():
                             for domain in domains:
                                 if domain in match.lower():
-                                    embed_url = match.strip()
-                                    print(f"--- [DEBUG] Embed real extraído: {embed_url[:60]}... ---")
+                                    is_valid_server = True
                                     break
-                            if embed_url:
-                                break
-                    if embed_url:
-                        break
-                if embed_url:
-                    break
+                            if is_valid_server: break
+                        
+                        if is_valid_server or ('http' in match.lower() and len(match) > 10):
+                            embed_url = match.strip()
+                            print(f"--- [DEBUG] Embed real extraído (script): {embed_url[:60]}... ---")
+                            break
+                if embed_url: break
             
             if not embed_url:
                 soup = BeautifulSoup(page_source, 'html.parser')

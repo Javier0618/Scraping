@@ -1,0 +1,25 @@
+========= NUEVA PETICIÓN DE EXTRACCIÓN =========
+--- [DEBUG] Sitio fuente: cuevana ---
+--- [DEBUG] Formulario recibido: TMDB_ID=1418, Type=True, Server=vidhide, Language=LAT ---
+--- [DEBUG] Modo de extracción: single, Season=1, Episode=1 ---
+--- [DEBUG] Cuevana: Extrayendo de https://www.cuevana.is/serie/1418/la-teoria-del-big-bang/temporada/1/episodio/1 ---
+--- [DEBUG] Servidor encontrado: collector -> https://player.cuevana.is/player.php?h=dzaIk8MUNHCnumN74KKJi... ---
+--- [DEBUG] Servidor encontrado: streamwish -> https://player.cuevana.is/player.php?h=rxPRsRSX4IlkyS1F21W5j... ---
+--- [DEBUG] Servidor encontrado: vidhide -> https://player.cuevana.is/player.php?h=3HIdfUNk1x9FKqhEuaYLN... ---
+--- [DEBUG] Servidor encontrado: doodstream -> https://player.cuevana.is/player.php?h=b4V4QCQH04mLSy2ukvmtf... ---
+--- [DEBUG] Servidor encontrado: streamtape -> https://player.cuevana.is/player.php?h=dBbVI9ap4D2fPT2mxCbPO... ---
+--- [DEBUG] Cuevana: Intentando fallback de extracción para series ---
+--- [DEBUG] Servidor encontrado: collector -> https://player.cuevana.is/player.php?h=dzaIk8MUNHCnumN74KKJi... ---
+--- [DEBUG] Servidor encontrado: streamwish -> https://player.cuevana.is/player.php?h=rxPRsRSX4IlkyS1F21W5j... ---
+--- [DEBUG] Servidor encontrado: vidhide -> https://player.cuevana.is/player.php?h=3HIdfUNk1x9FKqhEuaYLN... ---
+--- [DEBUG] Servidor encontrado: doodstream -> https://player.cuevana.is/player.php?h=b4V4QCQH04mLSy2ukvmtf... ---
+--- [DEBUG] Servidor encontrado: streamtape -> https://player.cuevana.is/player.php?h=dBbVI9ap4D2fPT2mxCbPO... ---
+--- [DEBUG] Servidor encontrado: 1fichier -> https://player.cuevana.is/download.php?h=rU14x5CTM3TNEuQw5.n... ---
+--- [DEBUG] Servidor encontrado: doodstream -> https://player.cuevana.is/download.php?h=b4V4QCQH04mLSy2ukvm... ---
+--- [DEBUG] Servidor encontrado: streamwish -> https://player.cuevana.is/download.php?h=rxPRsRSX4IlkyS1F21W... ---
+--- [DEBUG] Cuevana: Intentando fallback de extracción para series ---
+--- [DEBUG] Cuevana: 16 servidores encontrados en JSON ---
+--- [DEBUG] Navegando a player: https://player.cuevana.is/player.php?h=3HIdfUNk1x9FKqhEuaYLNrMuvUizYTVpKG8TnBiGK... ---
+--- [DEBUG] Navegando a player: https://player.cuevana.is/player.php?h=3HIdfUNk1x9FKqhEuaYLNrMuvUizYTVpKG8TnBiGK... ---
+--- [DEBUG] Cuevana: 0 enlaces finales para https://www.cuevana.is/serie/1418/la-teoria-del-big-bang/temporada/1/episodio/1 ---
+172.31.85.66 - - [25/Dec/2025 01:33:55] "POST /extract HTTP/1.1" 200 -
