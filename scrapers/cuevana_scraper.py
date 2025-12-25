@@ -270,8 +270,12 @@ class CuevanaScraper(BaseScraper):
             base = f"{self.base_url}/serie/{slug_or_id}"
         
         if season is not None and episode is not None:
+            # Nueva estructura: /episodio/{slug}-{season}x{episode}
+            # O /serie/{slug}/temporada/{season}/episodio/{episode}
             if 'episodio' not in base.lower():
-                base = f"{base}/temporada/{season}/episodio/{episode}"
+                # Intentar formato de episodio directo si tenemos el slug
+                slug = slug_or_id.split('/')[-1]
+                return f"{self.base_url}/episodio/{slug}-{season}x{episode}"
             return base
         return base
     
