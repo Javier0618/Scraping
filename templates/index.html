@@ -1317,9 +1317,9 @@
             const sourceSite = document.getElementById('source_site').value;
             let endpoint = '/extract';
             
-            if (sourceSite === 'cuevana' && (extractionMode === 'full_season' || extractionMode === 'season_range')) {
+            if (sourceSite === 'cuevana' && (selectedMode === 'full_season' || selectedMode === 'season_range')) {
                 endpoint = '/extract_cuevana';
-                formData.set('extraction_mode', extractionMode === 'season_range' ? 'range' : extractionMode);
+                formData.set('extraction_mode', selectedMode === 'season_range' ? 'range' : selectedMode);
             }
             
             const response = await fetch(endpoint, {
