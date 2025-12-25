@@ -764,7 +764,29 @@ def extract_cuevana():
     
     try:
         if is_series:
-            if extraction_mode == 'full_season' and season_param and total_episodes:
+            if extraction_mode == 'full_series':
+                print(f"--- [DEBUG] Cuevana: Extrayendo SERIE COMPLETA para {cuevana_url} ---")
+                series_data = get_series_info_from_tmdb(tmdb_id, TMDB_API_KEY)
+                if not series_data:
+                    return jsonify({'status': 'error', 'message': 'No se pudo obtener la estructura de la serie desde TMDB.'})
+                
+                final_results = {}
+                for season_info in series_data:
+                    if stop_extraction_flag: break
+                    season_num = season_info['season']
+                    ep_count = season_info['episodes']
+                    print(f"--- [DEBUG] Cuevana: Procesando temporada {season_num} ---")
+                    season_links = get_cuevana_scraper().extract_full_season(cuevana_url, season_num, ep_count)
+                    if season_links:
+                        # Convertir el formato del scraper al formato que espera el frontend
+                        processed_season = {}
+                        for ep_key, ep_val in season_links.items():
+                            links = ep_val.get('links', [])
+                            processed_season[ep_key] = process_links_by_server(links)
+                        final_results[f"Temporada {season_num}"] = processed_season
+                return jsonify({'status': 'success', 'data': final_results})
+
+            elif extraction_mode == 'full_season' and season_param and total_episodes:
                 season_num = int(season_param)
                 total_eps = int(total_episodes)
                 

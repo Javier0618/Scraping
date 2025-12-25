@@ -967,6 +967,21 @@
                         <label for="mode_single">Episodio unico</label>
                     </div>
                     
+                    <div class="radio-option">
+                        <input type="radio" id="mode_season" name="extraction_mode" value="full_season">
+                        <label for="mode_season">Temporada completa (todos los episodios de una temporada)</label>
+                    </div>
+                    
+                    <div class="radio-option">
+                        <input type="radio" id="mode_range" name="extraction_mode" value="season_range">
+                        <label for="mode_range">Rango de episodios (del episodio X al Y de una temporada)</label>
+                    </div>
+
+                    <div class="radio-option" style="margin-top: 1rem; border-top: 1px solid #eee; padding-top: 1rem;">
+                        <input type="radio" id="mode_full_series" name="extraction_mode" value="full_series">
+                        <label for="mode_full_series" style="font-weight: 600; color: #7c3aed;">Extraer serie completa (todas las temporadas - requiere datos de TMDB)</label>
+                    </div>
+                    
                     <div class="season-episode-fields" id="singleFields">
                         <div class="field-group">
                             <label for="season">Temporada</label>
@@ -978,11 +993,6 @@
                         </div>
                     </div>
                     
-                    <div class="radio-option">
-                        <input type="radio" id="mode_season" name="extraction_mode" value="full_season">
-                        <label for="mode_season">Temporada completa (todos los episodios de una temporada)</label>
-                    </div>
-                    
                     <div class="season-episode-fields" id="fullSeasonFields" style="display: none;">
                         <div class="field-group">
                             <label for="season_full">Temporada</label>
@@ -992,11 +1002,6 @@
                             <label for="total_episodes">Total de episodios</label>
                             <input type="number" id="total_episodes" name="total_episodes" placeholder="ej: 10" min="1">
                         </div>
-                    </div>
-                    
-                    <div class="radio-option">
-                        <input type="radio" id="mode_range" name="extraction_mode" value="season_range">
-                        <label for="mode_range">Rango de episodios (del episodio X al Y de una temporada)</label>
                     </div>
                     
                     <div class="season-episode-fields" id="rangeFields" style="display: none;">
@@ -1012,11 +1017,6 @@
                             <label for="end_episode">Episodio final</label>
                             <input type="number" id="end_episode" name="end_episode" placeholder="ej: 5" min="1">
                         </div>
-                    </div>
-                    
-                    <div class="radio-option">
-                        <input type="checkbox" id="extract_full_series" name="extract_full_series">
-                        <label for="extract_full_series">Extraer serie completa (todas las temporadas - requiere datos de TMDB)</label>
                     </div>
                 </div>
                 
@@ -1282,28 +1282,28 @@
                 formData.set('server', selectedProviders.join(','));
             }
             
-            const extractFullSeries = document.getElementById('extract_full_series').checked;
-            const extractionMode = document.querySelector('input[name="extraction_mode"]:checked')?.value || 'single';
+            const selectedMode = document.querySelector('input[name="extraction_mode"]:checked')?.value || 'single';
             
-            if (extractFullSeries) {
+            if (selectedMode === 'full_series') {
                 formData.delete('season');
                 formData.delete('episode');
-                formData.set('extraction_mode', 'specific');
+                formData.set('extraction_mode', 'full_series');
             } else {
-                formData.set('extraction_mode', extractionMode);
+                formData.set('extraction_mode', selectedMode);
                 
-                if (extractionMode === 'single') {
+                if (selectedMode === 'single') {
                     const season = document.getElementById('season').value || '1';
                     const episode = document.getElementById('episode').value || '1';
                     formData.set('season', season);
                     formData.set('episode', episode);
-                } else if (extractionMode === 'full_season') {
+                    formData.set('extraction_mode', 'specific');
+                } else if (selectedMode === 'full_season') {
                     const seasonFull = document.getElementById('season_full').value || '1';
                     const totalEpisodes = document.getElementById('total_episodes').value;
                     formData.set('season', seasonFull);
                     formData.set('total_episodes', totalEpisodes);
                     formData.delete('episode');
-                } else if (extractionMode === 'season_range') {
+                } else if (selectedMode === 'season_range') {
                     const seasonRange = document.getElementById('season_range').value || '1';
                     const startEpisode = document.getElementById('start_episode').value || '1';
                     const endEpisode = document.getElementById('end_episode').value;
