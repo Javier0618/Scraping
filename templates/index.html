@@ -2095,8 +2095,10 @@
                     setTimeout(() => pollStatus(taskId), 5000);
                 } else if (data.status === 'completed') {
                     document.getElementById('queueStatus').innerHTML += `<div class="mt-2 text-success">¡Extracción completada!</div>`;
+                    loadHistory();
                 } else if (data.status === 'failed') {
                     document.getElementById('queueStatus').innerHTML += `<div class="mt-2 text-danger">Error: ${data.error}</div>`;
+                    loadHistory();
                 }
             } catch (err) {
                 console.error("Polling error", err);
