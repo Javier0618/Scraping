@@ -978,9 +978,13 @@ def export_csv():
 def clear_history():
     """Borrar el historial de extracciones"""
     try:
-        # Aquí iría el borrado de BD si existiera
+        from models import ExtractionTask, ScrapedLink
+        ScrapedLink.query.delete()
+        ExtractionTask.query.delete()
+        db.session.commit()
         return jsonify({'status': 'success', 'message': 'Historial borrado correctamente.'})
     except Exception as e:
+        db.session.rollback()
         return jsonify({'status': 'error', 'message': str(e)})
 
 @app.route('/extract', methods=['POST'])
