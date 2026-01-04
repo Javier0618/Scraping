@@ -68,7 +68,7 @@ stop_extraction_flag = False
 def get_imdb_id_from_tmdb(tmdb_id, api_key, is_series):
     print(f"--- [DEBUG] Buscando IMDB ID y Poster para TMDB ID: {tmdb_id} (Es serie: {is_series}) ---")
     media_type = 'tv' if is_series else 'movie'
-    # Agregamos language=es-MX para obtener títulos en español y posters
+    # Forzamos language=es-MX para asegurar títulos en español de México
     url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}?api_key={api_key}&language=es-MX&append_to_response=external_ids"
     try:
         response = requests.get(url)
@@ -79,9 +79,11 @@ def get_imdb_id_from_tmdb(tmdb_id, api_key, is_series):
         imdb_id = external_ids.get('imdb_id')
         poster_path = data.get('poster_path')
         poster_url = f"https://image.tmdb.org/t/p/w500{poster_path}" if poster_path else None
+        
+        # Priorizar título en español de México si está disponible
         title = data.get('title') or data.get('name')
         
-        print(f"--- [DEBUG] Respuesta de TMDB: IMDB={imdb_id}, Title={title}, Poster={poster_url} ---")
+        print(f"--- [DEBUG] Respuesta de TMDB (es-MX): IMDB={imdb_id}, Title={title}, Poster={poster_url} ---")
         return imdb_id, poster_url, title
     except requests.exceptions.RequestException as e:
         print(f"--- [DEBUG] ERROR consultando TMDB: {e} ---")
@@ -1388,7 +1390,9 @@ def search_tmdb():
                 continue
             
             media_type_result = item.get('media_type', media_type if media_type != 'multi' else 'movie')
-            title = item.get('title') or item.get('name', 'Sin título')
+            # Forzamos que si hay un nombre original y un nombre en español, use el de español (name/title)
+            # El parámetro language=es-MX en la URL ya debería traer estos campos traducidos
+            title = item.get('title') or item.get('name') or item.get('original_title') or item.get('original_name') or 'Sin título'
             year = ''
             
             if item.get('release_date'):
