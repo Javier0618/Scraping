@@ -901,10 +901,9 @@
 
 <div class="main-container">
     <div class="container">
-        <div class="main-tabs" style="display: flex; gap: 1rem; border-bottom: 2px solid #f3f4f6; margin-bottom: 2rem;">
-            <button type="button" class="main-tab active" id="tab-btn-extract" onclick="switchMainTab('extract')" style="width: auto; margin: 0; background: transparent; color: #7c3aed; box-shadow: none; border-bottom: 3px solid #7c3aed; border-radius: 0; font-weight: 600; cursor: pointer;">Extracción</button>
-            <button type="button" class="main-tab" id="tab-btn-tmdb" onclick="switchMainTab('tmdb')" style="width: auto; margin: 0; background: transparent; color: #6b7280; box-shadow: none; border-bottom: 3px solid transparent; border-radius: 0; cursor: pointer;">TMDB Scraper</button>
-            <button type="button" class="main-tab" id="tab-btn-history" onclick="switchMainTab('history')" style="width: auto; margin: 0; background: transparent; color: #6b7280; box-shadow: none; border-bottom: 3px solid transparent; border-radius: 0; cursor: pointer;">Historial</button>
+        <div class="main-tabs" style="display: flex; gap: 1rem; border-bottom: 2px solid #f3f4f6; margin-bottom: 2rem; justify-content: center;">
+            <button type="button" class="main-tab active" id="tab-btn-extract" onclick="switchMainTab('extract')" style="width: auto; margin: 0; background: transparent; color: #7c3aed; box-shadow: none; border-bottom: 3px solid #7c3aed; border-radius: 0; font-weight: 600; cursor: pointer; padding: 1rem 2rem;">Extracción</button>
+            <button type="button" class="main-tab" id="tab-btn-tmdb" onclick="switchMainTab('tmdb')" style="width: auto; margin: 0; background: transparent; color: #6b7280; box-shadow: none; border-bottom: 3px solid transparent; border-radius: 0; cursor: pointer; padding: 1rem 2rem;">TMDB Scraper</button>
         </div>
         
         <div id="extract-tab" class="tab-content active">
@@ -1107,16 +1106,17 @@
             <div id="tmdbResults"></div>
         </div>
 
-        <div id="history-tab" class="tab-content">
-            <div class="search-header">
-                <span>&#128343;</span>
-                <h2>Historial de Extracciones</h2>
+        <!-- Historial unificado en la parte inferior de la página principal -->
+        <div id="history-section" style="margin-top: 4rem; border-top: 2px solid #f3f4f6; padding-top: 2rem;">
+            <div class="search-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <span>&#128343;</span>
+                    <h2 style="font-size: 1.5rem; font-weight: 600; color: #1f2937; margin: 0;">Historial de Extracciones</h2>
+                </div>
+                <button onclick="clearHistory()" style="width: auto; background: #dc2626; padding: 0.5rem 1rem; font-size: 0.9rem; margin: 0; border-radius: 8px;">Borrar Todo</button>
             </div>
-            <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
-                <button onclick="clearHistory()" style="width: auto; background: #dc2626; padding: 0.5rem 1rem; font-size: 0.9rem;">Borrar Todo el Historial</button>
-            </div>
-            <div id="history-list" class="result-block">
-                <p style="text-align: center; color: #6b7280;">El historial está vacío o se maneja localmente.</p>
+            <div id="history-list" class="result-block" style="margin-top: 1.5rem;">
+                <p style="text-align: center; color: #6b7280;">Cargando historial...</p>
             </div>
         </div>
     </div>
@@ -1463,23 +1463,40 @@
     }
 
     function switchMainTab(tabId) {
+        console.log('Cambiando a pestaña:', tabId);
+        
+        // Ocultar todos los contenidos de pestañas
         document.querySelectorAll('.tab-content').forEach(tab => {
             tab.classList.remove('active');
+            tab.style.display = 'none';
         });
+        
+        // Desactivar todos los botones de pestañas
         document.querySelectorAll('.main-tab').forEach(btn => {
             btn.classList.remove('active');
             btn.style.color = '#6b7280';
             btn.style.borderBottomColor = 'transparent';
+            btn.style.fontWeight = '400';
         });
 
-        const activeTab = document.getElementById(tabId + '-tab');
-        if (activeTab) activeTab.classList.add('active');
+        // Activar el contenido seleccionado
+        // Mapeamos los IDs viejos y nuevos
+        let targetId = tabId === 'extract' ? 'extract-tab' : 'tmdbTab';
+        if (tabId === 'tmdb') targetId = 'tmdbTab';
         
+        const activeTab = document.getElementById(targetId);
+        if (activeTab) {
+            activeTab.classList.add('active');
+            activeTab.style.display = 'block';
+        }
+        
+        // Activar el botón seleccionado
         const activeBtn = document.getElementById('tab-btn-' + tabId);
         if (activeBtn) {
             activeBtn.classList.add('active');
             activeBtn.style.color = '#7c3aed';
             activeBtn.style.borderBottomColor = '#7c3aed';
+            activeBtn.style.fontWeight = '600';
         }
     }
 
