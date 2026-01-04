@@ -901,12 +901,13 @@
 
 <div class="main-container">
     <div class="container">
-        <div class="main-tabs">
-            <button class="main-tab active" data-tab="links">&#128193; Extraccion de Links</button>
-            <button class="main-tab" data-tab="tmdb">&#127909; TMDB Scraper</button>
+        <div class="main-tabs" style="display: flex; gap: 1rem; border-bottom: 2px solid #f3f4f6; margin-bottom: 2rem;">
+            <button type="button" class="main-tab active" id="tab-btn-extract" onclick="switchMainTab('extract')" style="width: auto; margin: 0; background: transparent; color: #7c3aed; box-shadow: none; border-bottom: 3px solid #7c3aed; border-radius: 0; font-weight: 600; cursor: pointer;">Extracción</button>
+            <button type="button" class="main-tab" id="tab-btn-tmdb" onclick="switchMainTab('tmdb')" style="width: auto; margin: 0; background: transparent; color: #6b7280; box-shadow: none; border-bottom: 3px solid transparent; border-radius: 0; cursor: pointer;">TMDB Scraper</button>
+            <button type="button" class="main-tab" id="tab-btn-history" onclick="switchMainTab('history')" style="width: auto; margin: 0; background: transparent; color: #6b7280; box-shadow: none; border-bottom: 3px solid transparent; border-radius: 0; cursor: pointer;">Historial</button>
         </div>
         
-        <div class="tab-content active" id="linksTab">
+        <div id="extract-tab" class="tab-content active">
             <div class="search-header">
                 <span>&#128269;</span>
                 <h2>Buscar Contenido</h2>
@@ -1105,6 +1106,19 @@
 
             <div id="tmdbResults"></div>
         </div>
+
+        <div id="history-tab" class="tab-content">
+            <div class="search-header">
+                <span>&#128343;</span>
+                <h2>Historial de Extracciones</h2>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+                <button onclick="clearHistory()" style="width: auto; background: #dc2626; padding: 0.5rem 1rem; font-size: 0.9rem;">Borrar Todo el Historial</button>
+            </div>
+            <div id="history-list" class="result-block">
+                <p style="text-align: center; color: #6b7280;">El historial está vacío o se maneja localmente.</p>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -1240,21 +1254,25 @@
         }
     }
     
-    let isExtracting = false;
     const extractForm = document.getElementById('extractForm');
     const extractButton = document.getElementById('extractButton');
     const stopButton = document.getElementById('stopButton');
     const resultsDiv = document.getElementById('results');
-    
+
     stopButton.addEventListener('click', async () => {
         try {
-            await fetch('/stop_extraction', { method: 'POST' });
-            stopButton.textContent = 'Deteniendo...';
+            const response = await fetch('/stop_extraction', { method: 'POST' });
+            const data = await response.json();
+            alert(data.message);
             stopButton.disabled = true;
+            stopButton.textContent = 'Deteniendo...';
         } catch (error) {
             console.error('Error al detener:', error);
+            alert('Error al detener: ' + error.message);
         }
     });
+    
+    let isExtracting = false;
     
     extractForm.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1444,7 +1462,45 @@
         });
     }
 
-    function renderResults(data) {
+    function switchMainTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.querySelectorAll('.main-tab').forEach(btn => {
+            btn.classList.remove('active');
+            btn.style.color = '#6b7280';
+            btn.style.borderBottomColor = 'transparent';
+        });
+
+        const activeTab = document.getElementById(tabId + '-tab');
+        if (activeTab) activeTab.classList.add('active');
+        
+        const activeBtn = document.getElementById('tab-btn-' + tabId);
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+            activeBtn.style.color = '#7c3aed';
+            activeBtn.style.borderBottomColor = '#7c3aed';
+        }
+    }
+
+    function clearHistory() {
+        if (!confirm('¿Estás seguro de que deseas borrar todo el historial de extracciones?')) return;
+        
+        fetch('/clear_history', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                localStorage.removeItem('extraction_history');
+                alert(data.message);
+                if (document.getElementById('history-tab').classList.contains('active')) {
+                    location.reload();
+                }
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(err => alert('Error de conexión'));
+    }
         let html = '';
         
         for (const [seasonKey, seasonData] of Object.entries(data)) {
