@@ -937,33 +937,35 @@ def export_csv():
         output = io.StringIO()
         writer = csv.writer(output)
         
-        # Determinar el máximo número de enlaces para las cabeceras
+        # Recolectar todas las filas y determinar el máximo de enlaces para las cabeceras
+        all_rows = []
         max_links = 0
-        for section, content in results.items():
-            if isinstance(content, dict):
-                for sub_section, links in content.items():
-                    if isinstance(links, list):
-                        max_links = max(max_links, len(links))
-            elif isinstance(content, list):
-                max_links = max(max_links, len(content))
         
-        headers = ['Título', 'Imagen']
+        for section, content in results.items():
+            if isinstance(content, dict): # Series: {Episodio X: [enlaces]}
+                for sub_section, links in content.items():
+                    link_list = []
+                    if isinstance(links, list):
+                        link_list = [l.get('link', l) if isinstance(l, dict) else l for l in links]
+                    
+                    row_title = f"{title} - {section} - {sub_section}"
+                    all_rows.append([row_title, poster] + link_list)
+                    max_links = max(max_links, len(link_list))
+            elif isinstance(content, list): # Película o lista simple de enlaces
+                link_list = [l.get('link', l) if isinstance(l, dict) else l for l in content]
+                row_title = f"{title} - {section}"
+                all_rows.append([row_title, poster] + link_list)
+                max_links = max(max_links, len(link_list))
+        
+        # Escribir encabezados
+        headers = ['Título', 'url_image']
         for i in range(1, max_links + 1):
             headers.append(f'Enlace {i}')
         writer.writerow(headers)
         
         # Escribir filas
-        for section, content in results.items():
-            if isinstance(content, dict):
-                for sub_section, links in content.items():
-                    row = [f"{title} - {section} - {sub_section}", poster]
-                    if isinstance(links, list):
-                        row.extend(links)
-                    writer.writerow(row)
-            elif isinstance(content, list):
-                row = [f"{title} - {section}", poster]
-                row.extend(content)
-                writer.writerow(row)
+        for row in all_rows:
+            writer.writerow(row)
         
         output.seek(0)
         return Response(
