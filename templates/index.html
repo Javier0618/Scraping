@@ -2223,11 +2223,8 @@
                                     </div>
                                     
                                     <div id="results-${task.id}" style="margin-top: 1rem; display: none; background: #f9fafb; padding: 1rem; border-radius: 12px; border: 1px solid #e5e7eb;">
-                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                                            <h5 style="margin: 0; font-size: 0.9rem; color: #4b5563;">Enlaces Extraídos:</h5>
-                                            <button onclick="downloadCsvFromTask(${task.id}, '${escapeHtmlAttribute(task.title || '')}', '${task.poster_url || ''}')" style="width: auto; margin: 0; padding: 0.4rem 0.8rem; background: #059669; font-size: 0.8rem; border-radius: 6px; color: white; border: none; cursor: pointer;">CSV</button>
-                                        </div>
-                                        <div style="display: flex; flex-direction: column; gap: 0.5rem;" id="links-container-${task.id}">
+                                        <h5 style="margin-bottom: 0.5rem; font-size: 0.9rem; color: #4b5563;">Enlaces Extraídos:</h5>
+                                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                                             ${task.results ? task.results.map(r => `
                                                 <div style="background: white; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
                                                     <span><strong>[${r.server}]</strong> ${r.language}</span>
@@ -2261,45 +2258,6 @@
         function toggleResults(taskId) {
             const el = document.getElementById(`results-${taskId}`);
             el.style.display = el.style.display === 'none' ? 'block' : 'none';
-        }
-        
-        async function downloadCsvFromTask(taskId, title, poster) {
-            try {
-                const res = await fetch(`/task_status/${taskId}`);
-                const data = await res.json();
-                
-                if (data.status === 'completed' && data.results) {
-                    // Agrupar resultados por tipo de contenido para el exportador
-                    const results = { "Extracción": data.results };
-                    
-                    const exportData = {
-                        results: results,
-                        title: title,
-                        poster: poster
-                    };
-                    
-                    const csvRes = await fetch('/export_csv', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(exportData)
-                    });
-                    
-                    if (csvRes.ok) {
-                        const blob = await csvRes.blob();
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = `${title || 'extraccion'}.csv`;
-                        document.body.appendChild(a);
-                        a.click();
-                        window.URL.revokeObjectURL(url);
-                        document.body.removeChild(a);
-                    }
-                }
-            } catch (err) {
-                console.error("CSV Export error", err);
-                alert("Error al exportar CSV");
-            }
         }
         
         // Remove old showTaskResults function
