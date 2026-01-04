@@ -1067,7 +1067,8 @@ def extract():
             'poster': poster_url,
             'title': content_title
         })
-
+    
+    try:
         imdb_id = imdb_id_data if imdb_id_data else None
         
         if not imdb_id:
