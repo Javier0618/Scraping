@@ -1028,7 +1028,7 @@ def extract():
     # Obtener info básica de TMDB (Posters y Título en es-MX)
     imdb_id_data, poster_url, content_title = None, None, None
     if tmdb_id and TMDB_API_KEY:
-        # Forzamos es-MX para que el título guardado sea en español de México
+        # Sincronizamos título con es-MX antes de cualquier operación
         imdb_id_data, poster_url, content_title = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
         if content_title:
             print(f"--- [DEBUG] Título sincronizado con TMDB (es-MX): {content_title} ---")
