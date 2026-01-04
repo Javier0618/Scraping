@@ -950,6 +950,8 @@ def export_csv():
             
             for task in tasks:
                 links = ScrapedLink.query.filter_by(task_id=task.id).all()
+                if not links:
+                    continue # No exportar si no hay enlaces
                 
                 # Agrupar links por servidor
                 server_links = {
@@ -968,6 +970,10 @@ def export_csv():
                     elif 'voe' in srv: server_links['voe'].append(link.url)
                     elif 'download' in srv or link.link_type == 'direct': server_links['download'].append(link.url)
                 
+                # Verificar si después de agrupar hay algún enlace (por seguridad)
+                if not any(server_links.values()):
+                    continue
+
                 # Unir múltiples links con saltos de línea o comas
                 writer.writerow([
                     task.title,
@@ -985,6 +991,9 @@ def export_csv():
             
             # Función auxiliar para aplanar resultados y agrupar por servidor
             def get_row_data(item_title, item_poster, links_list):
+                if not links_list:
+                    return None
+
                 srv_links = {
                     'vidhide': [],
                     'streamwish': [],
@@ -1003,6 +1012,10 @@ def export_csv():
                     elif 'voe' in srv: srv_links['voe'].append(url)
                     elif 'download' in srv or ltype == 'direct': srv_links['download'].append(url)
                 
+                # Si no se clasificó ningún enlace, no retornar fila
+                if not any(srv_links.values()):
+                    return None
+
                 return [
                     item_title,
                     item_poster,
@@ -1017,9 +1030,11 @@ def export_csv():
                 if isinstance(content, dict):
                     for sub_section, links in content.items():
                         if isinstance(links, list):
-                            writer.writerow(get_row_data(f"{title} - {section} - {sub_section}", poster, links))
+                            row = get_row_data(f"{title} - {section} - {sub_section}", poster, links)
+                            if row: writer.writerow(row)
                 elif isinstance(content, list):
-                    writer.writerow(get_row_data(f"{title} - {section}", poster, content))
+                    row = get_row_data(f"{title} - {section}", poster, content)
+                    if row: writer.writerow(row)
         
         output.seek(0)
         return Response(
