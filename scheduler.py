@@ -61,6 +61,56 @@ def process_task(task):
         if 'driver' in locals() and driver:
             driver.quit()
 
+def process_auto_task(task):
+    logging.info(f"Starting AUTO extraction for year {task.year} ({task.media_type})")
+    try:
+        page = task.page or 1
+        url = f"https://api.themoviedb.org/3/discover/{task.media_type}?api_key={TMDB_API_KEY}&primary_release_year={task.year}&year={task.year}&page={page}"
+        if task.media_type == 'series':
+            url = f"https://api.themoviedb.org/3/discover/tv?api_key={TMDB_API_KEY}&first_air_date_year={task.year}&page={page}"
+            
+        response = requests.get(url)
+        data = response.json()
+        results = data.get('results', [])
+        
+        if not results:
+            task.status = 'completed'
+            return
+
+        for item in results:
+            tmdb_id = str(item['id'])
+            title = item.get('title') or item.get('name')
+            
+            # Create a sub-task for each item to show in history
+            sub_task = ExtractionTask(
+                tmdb_id=tmdb_id,
+                title=title,
+                media_type=task.media_type,
+                status='pending',
+                is_auto=False
+            )
+            db.session.add(sub_task)
+            db.session.commit()
+            
+            # Process this item immediately
+            process_task(sub_task)
+            db.session.commit()
+            
+            # Respect rate limits and be nice to the web
+            time.sleep(2)
+            
+        # Update main task to next page if needed or complete
+        if page < data.get('total_pages', 1):
+            task.page = page + 1
+            task.status = 'pending' # Re-queue for next batch
+        else:
+            task.status = 'completed'
+            
+    except Exception as e:
+        logging.error(f"Auto extraction failed: {e}")
+        task.status = 'failed'
+        task.last_error = str(e)
+
 def worker():
     with app.app_context():
         while True:
@@ -69,13 +119,17 @@ def worker():
                 if task:
                     task.status = 'in_progress'
                     db.session.commit()
-                    logging.info(f"Processing task {task.id} for {task.tmdb_id}")
-                    process_task(task)
+                    logging.info(f"Processing task {task.id}")
+                    if task.is_auto:
+                        process_auto_task(task)
+                    else:
+                        process_task(task)
                     db.session.commit()
                 else:
                     time.sleep(10)
             except Exception as e:
                 logging.error(f"Worker loop error: {e}")
+                db.session.rollback()
                 time.sleep(10)
 
 def start_worker():

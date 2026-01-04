@@ -1514,16 +1514,20 @@ def enqueue_extraction():
     media_type = request.form.get('type', 'movie')
     season = request.form.get('season')
     episode = request.form.get('episode')
+    is_auto = request.form.get('is_auto') == 'true'
+    year = request.form.get('year')
     
-    if not tmdb_id:
-        return jsonify({'status': 'error', 'message': 'TMDB ID is required'})
+    if not is_auto and not tmdb_id:
+        return jsonify({'status': 'error', 'message': 'TMDB ID is required for individual extraction'})
     
     task = models.ExtractionTask(
         tmdb_id=tmdb_id,
         media_type=media_type,
         season=int(season) if season else None,
         episode=int(episode) if episode else None,
-        status='pending'
+        status='pending',
+        is_auto=is_auto,
+        year=int(year) if year else None
     )
     db.session.add(task)
     db.session.commit()
