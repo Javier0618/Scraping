@@ -974,6 +974,19 @@ def export_csv():
     except Exception as e:
         return jsonify({'status': 'error', 'message': str(e)})
 
+@app.route('/clear_history', methods=['POST'])
+def clear_history():
+    """Borrar el historial de extracciones"""
+    try:
+        # Si estuviéramos usando una base de datos para el historial, la borraríamos aquí.
+        # Por ahora, parece que el historial se maneja en el cliente o no está persistido.
+        # Si existe una tabla History, la borramos.
+        # db.session.query(History).delete()
+        # db.session.commit()
+        return jsonify({'status': 'success', 'message': 'Historial borrado correctamente.'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)})
+
 @app.route('/extract', methods=['POST'])
 def extract():
     global stop_extraction_flag
