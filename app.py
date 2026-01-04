@@ -1023,6 +1023,11 @@ def extract():
     driver = None
     cuevana_results = {}
     
+    # Obtener info básica de TMDB (Posters y Título en es-MX)
+    imdb_id_data, poster_url, content_title = None, None, None
+    if tmdb_id and TMDB_API_KEY:
+        imdb_id_data, poster_url, content_title = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
+
     if source_site in ['cuevana', 'both'] and cuevana_url:
         try:
             cuevana_scraper = get_cuevana_scraper()
@@ -1044,20 +1049,24 @@ def extract():
             if source_site == 'cuevana':
                 if not cuevana_results:
                     return jsonify({'status': 'error', 'message': 'No se encontraron enlaces en Cuevana.'})
-                return jsonify({'status': 'success', 'data': cuevana_results})
+                return jsonify({
+                    'status': 'success', 
+                    'data': cuevana_results,
+                    'poster': poster_url,
+                    'title': content_title
+                })
         except Exception as e:
             print(f"--- [DEBUG] Error en extracción Cuevana: {e} ---")
             if source_site == 'cuevana':
                 return jsonify({'status': 'error', 'message': f'Error en Cuevana: {str(e)}'})
     
     if source_site == 'cuevana':
-        return jsonify({'status': 'success', 'data': cuevana_results})
-    
-    try:
-        # Obtener info básica de TMDB (Posters y Título en es-MX)
-        imdb_id_data, poster_url, content_title = None, None, None
-        if tmdb_id and TMDB_API_KEY:
-            imdb_id_data, poster_url, content_title = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
+        return jsonify({
+            'status': 'success', 
+            'data': cuevana_results,
+            'poster': poster_url,
+            'title': content_title
+        })
 
         imdb_id = imdb_id_data if imdb_id_data else None
         
