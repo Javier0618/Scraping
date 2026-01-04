@@ -1107,7 +1107,7 @@
         </div>
 
         <!-- Historial unificado en la parte inferior de la página principal -->
-        <div id="history-section" style="margin-top: 4rem; border-top: 2px solid #f3f4f6; padding-top: 2rem;">
+        <div id="history-section" style="margin-top: 4rem; border-top: 2px solid #f3f4f6; padding-top: 2rem; display: none;">
             <div class="search-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
                 <div style="display: flex; align-items: center; gap: 0.75rem;">
                     <span>&#128343;</span>
@@ -2166,13 +2166,33 @@
     </div>
     
     <div class="mt-4" style="background: white; padding: 2rem; border-radius: 24px; margin-top: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
-        <h3 style="color: #1f2937; margin-bottom: 1rem;">Historial de Extracciones</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="color: #1f2937; margin: 0;">Historial de Extracciones</h3>
+            <button onclick="clearHistoryTasks()" style="width: auto; background: #dc2626; padding: 0.5rem 1rem; font-size: 0.9rem; margin: 0; border-radius: 8px; color: white; border: none; cursor: pointer;">Borrar Todo</button>
+        </div>
         <div id="tasksHistory" class="mt-2">
             <div class="loading">Cargando historial...</div>
         </div>
     </div>
     
     <script>
+        async function clearHistoryTasks() {
+            if (!confirm('¿Estás seguro de que deseas borrar todo el historial de extracciones?')) return;
+            
+            try {
+                const res = await fetch('/clear_history', { method: 'POST' });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    alert(data.message);
+                    loadHistory();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (err) {
+                alert('Error de conexión');
+            }
+        }
+
         async function loadHistory() {
             try {
                 const res = await fetch('/tasks');
