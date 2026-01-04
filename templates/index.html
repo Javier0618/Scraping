@@ -1273,6 +1273,8 @@
         
         try {
             const formData = new FormData(extractForm);
+            const tmdbId = formData.get('tmdb_id');
+            // ... (rest of the logic)
             
             const selectedProviders = Array.from(providerCheckboxes)
                 .filter(cb => cb.checked)
@@ -1342,6 +1344,18 @@
                 resultsDiv.innerHTML = html;
             } else if (data.status === 'success') {
                 let html = '';
+                
+                if (data.poster) {
+                    html += `
+                        <div class="result-block" style="display: flex; align-items: flex-start; gap: 1.5rem; background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);">
+                            <img src="${data.poster}" alt="Poster" style="width: 150px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);">
+                            <div>
+                                <h2 style="margin: 0; color: #7c3aed; font-size: 1.8rem;">${data.title || 'Resultados'}</h2>
+                                <p style="color: #6b7280; margin-top: 0.5rem;">Extracción completada con éxito</p>
+                            </div>
+                        </div>
+                    `;
+                }
                 
                 if (data.warning) {
                     html += `<div class="result-block" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-left: 4px solid #f59e0b;">

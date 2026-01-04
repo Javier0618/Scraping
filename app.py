@@ -66,19 +66,26 @@ def get_chromium_paths():
 stop_extraction_flag = False
 
 def get_imdb_id_from_tmdb(tmdb_id, api_key, is_series):
-    print(f"--- [DEBUG] Buscando IMDB ID para TMDB ID: {tmdb_id} (Es serie: {is_series}) ---")
+    print(f"--- [DEBUG] Buscando IMDB ID y Poster para TMDB ID: {tmdb_id} (Es serie: {is_series}) ---")
     media_type = 'tv' if is_series else 'movie'
-    url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}/external_ids?api_key={api_key}"
+    # Agregamos language=es-MX para obtener títulos en español y posters
+    url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}?api_key={api_key}&language=es-MX&append_to_response=external_ids"
     try:
         response = requests.get(url)
         response.raise_for_status()
         data = response.json()
-        imdb_id = data.get('imdb_id')
-        print(f"--- [DEBUG] Respuesta de TMDB (IMDB): {imdb_id} ---")
-        return imdb_id
+        
+        external_ids = data.get('external_ids', {})
+        imdb_id = external_ids.get('imdb_id')
+        poster_path = data.get('poster_path')
+        poster_url = f"https://image.tmdb.org/t/p/w500{poster_path}" if poster_path else None
+        title = data.get('title') or data.get('name')
+        
+        print(f"--- [DEBUG] Respuesta de TMDB: IMDB={imdb_id}, Title={title}, Poster={poster_url} ---")
+        return imdb_id, poster_url, title
     except requests.exceptions.RequestException as e:
-        print(f"--- [DEBUG] ERROR consultando TMDB para IMDB: {e} ---")
-        return None
+        print(f"--- [DEBUG] ERROR consultando TMDB: {e} ---")
+        return None, None, None
 
 def get_series_info_from_tmdb(tmdb_id, api_key):
     print(f"--- [DEBUG] Buscando info de episodios para TMDB ID: {tmdb_id} ---")
@@ -92,7 +99,8 @@ def get_series_info_from_tmdb(tmdb_id, api_key):
             if season['season_number'] > 0:
                 series_structure.append({
                     "season": season['season_number'],
-                    "episodes": season['episode_count']
+                    "episodes": season['episode_count'],
+                    "name": season.get('name')
                 })
         print(f"--- [DEBUG] Estructura de series encontrada: {series_structure} ---")
         return series_structure
@@ -982,7 +990,13 @@ def extract():
         return jsonify({'status': 'success', 'data': cuevana_results})
     
     try:
-        imdb_id = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
+        # Obtener info básica de TMDB (Posters y Título en es-MX)
+        imdb_id_data, poster_url, content_title = None, None, None
+        if tmdb_id and TMDB_API_KEY:
+            imdb_id_data, poster_url, content_title = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
+
+        imdb_id = imdb_id_data if imdb_id_data else None
+        
         if not imdb_id:
             if cuevana_results:
                 return jsonify({'status': 'success', 'data': cuevana_results, 'warning': 'No se encontró IMDB ID, solo resultados de Cuevana.'})
@@ -1212,7 +1226,12 @@ def extract():
                 final_results[cuevana_key] = value
             print(f"--- [DEBUG] Resultados combinados con Cuevana: {len(cuevana_results)} secciones adicionales ---")
         
-        response_data = {'status': 'success', 'data': final_results}
+        response_data = {
+            'status': 'success', 
+            'data': final_results,
+            'poster': poster_url,
+            'title': content_title
+        }
         
         if unavailable_seasons:
             seasons_list = ", ".join([str(s) for s in unavailable_seasons])
