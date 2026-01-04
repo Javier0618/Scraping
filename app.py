@@ -932,40 +932,74 @@ def export_csv():
     from flask import Response
     try:
         data = request.json
-        results = data.get('results', {})
-        title = data.get('title', 'Extraccion')
-        poster = data.get('poster', '')
+        # Si no hay datos en el cuerpo, intentar obtener de la base de datos
+        results = data.get('results') if data else None
+        title = data.get('title', 'Extraccion') if data else 'Extraccion'
+        poster = data.get('poster', '') if data else ''
         
         output = io.StringIO()
         writer = csv.writer(output)
         
-        # Determinar el máximo número de enlaces para las cabeceras
-        max_links = 0
-        for section, content in results.items():
-            if isinstance(content, dict):
-                for sub_section, links in content.items():
-                    if isinstance(links, list):
-                        max_links = max(max_links, len(links))
-            elif isinstance(content, list):
-                max_links = max(max_links, len(content))
-        
-        headers = ['Título', 'Imagen']
-        for i in range(1, max_links + 1):
-            headers.append(f'Enlace {i}')
-        writer.writerow(headers)
-        
-        # Escribir filas
-        for section, content in results.items():
-            if isinstance(content, dict):
-                for sub_section, links in content.items():
-                    row = [f"{title} - {section} - {sub_section}", poster]
-                    if isinstance(links, list):
-                        row.extend(links)
+        if not results:
+            # Fallback: exportar todo el historial de la base de datos
+            from models import ExtractionTask, ScrapedLink
+            tasks = ExtractionTask.query.order_by(ExtractionTask.created_at.desc()).all()
+            
+            headers = ['Título', 'Fecha', 'Póster', 'Sección', 'Episodio', 'Servidor', 'Idioma', 'Enlace']
+            writer.writerow(headers)
+            
+            for task in tasks:
+                links = ScrapedLink.query.filter_by(task_id=task.id).all()
+                if not links:
+                    writer.writerow([task.title, task.created_at, task.poster_url, '', '', '', '', ''])
+                else:
+                    for link in links:
+                        writer.writerow([
+                            task.title, 
+                            task.created_at, 
+                            task.poster_url,
+                            link.section_name or '',
+                            link.episode_name or '',
+                            link.server or '',
+                            link.language or '',
+                            link.url or ''
+                        ])
+        else:
+            # Exportar datos específicos enviados por el frontend
+            max_links = 0
+            for section, content in results.items():
+                if isinstance(content, dict):
+                    for sub_section, links in content.items():
+                        if isinstance(links, list):
+                            max_links = max(max_links, len(links))
+                elif isinstance(content, list):
+                    max_links = max(max_links, len(content))
+            
+            headers = ['Título', 'Imagen']
+            for i in range(1, max_links + 1):
+                headers.append(f'Enlace {i}')
+            writer.writerow(headers)
+            
+            for section, content in results.items():
+                if isinstance(content, dict):
+                    for sub_section, links in content.items():
+                        row = [f"{title} - {section} - {sub_section}", poster]
+                        if isinstance(links, list):
+                            # links puede ser lista de dicts o strings
+                            for link in links:
+                                if isinstance(link, dict):
+                                    row.append(link.get('link', ''))
+                                else:
+                                    row.append(str(link))
+                        writer.writerow(row)
+                elif isinstance(content, list):
+                    row = [f"{title} - {section}", poster]
+                    for link in content:
+                        if isinstance(link, dict):
+                            row.append(link.get('link', ''))
+                        else:
+                            row.append(str(link))
                     writer.writerow(row)
-            elif isinstance(content, list):
-                row = [f"{title} - {section}", poster]
-                row.extend(content)
-                writer.writerow(row)
         
         output.seek(0)
         return Response(
@@ -974,6 +1008,7 @@ def export_csv():
             headers={"Content-disposition": f"attachment; filename={title}.csv"}
         )
     except Exception as e:
+        print(f"--- [DEBUG] Error en export_csv: {e} ---")
         return jsonify({'status': 'error', 'message': str(e)})
 
 @app.route('/clear_history', methods=['POST'])
