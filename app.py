@@ -945,59 +945,81 @@ def export_csv():
             from models import ExtractionTask, ScrapedLink
             tasks = ExtractionTask.query.order_by(ExtractionTask.created_at.desc()).all()
             
-            headers = ['Título', 'Fecha', 'URL Póster', 'Servidor', 'Idioma', 'Enlace']
+            headers = ['Título', 'Poster', 'Vidhide', 'StreamWish', 'Filemoon', 'Voe', 'Download']
             writer.writerow(headers)
             
             for task in tasks:
                 links = ScrapedLink.query.filter_by(task_id=task.id).all()
-                if not links:
-                    writer.writerow([task.title, task.created_at, task.poster_url, '', '', ''])
-                else:
-                    for link in links:
-                        writer.writerow([
-                            task.title, 
-                            task.created_at, 
-                            task.poster_url,
-                            link.server or '',
-                            link.language or '',
-                            link.url or ''
-                        ])
+                
+                # Agrupar links por servidor
+                server_links = {
+                    'vidhide': [],
+                    'streamwish': [],
+                    'filemoon': [],
+                    'voe': [],
+                    'download': []
+                }
+                
+                for link in links:
+                    srv = (link.server or '').lower()
+                    if 'vidhide' in srv: server_links['vidhide'].append(link.url)
+                    elif 'streamwish' in srv: server_links['streamwish'].append(link.url)
+                    elif 'filemoon' in srv: server_links['filemoon'].append(link.url)
+                    elif 'voe' in srv: server_links['voe'].append(link.url)
+                    elif 'download' in srv or link.link_type == 'direct': server_links['download'].append(link.url)
+                
+                # Unir múltiples links con saltos de línea o comas
+                writer.writerow([
+                    task.title,
+                    task.poster_url,
+                    "\n".join(server_links['vidhide']),
+                    "\n".join(server_links['streamwish']),
+                    "\n".join(server_links['filemoon']),
+                    "\n".join(server_links['voe']),
+                    "\n".join(server_links['download'])
+                ])
         else:
             # Exportar datos específicos enviados por el frontend
-            headers = ['Título', 'URL Póster', 'Sección', 'Subsección', 'Servidor', 'Idioma', 'Enlace']
+            headers = ['Título', 'Poster', 'Vidhide', 'StreamWish', 'Filemoon', 'Voe', 'Download']
             writer.writerow(headers)
             
+            # Función auxiliar para aplanar resultados y agrupar por servidor
+            def get_row_data(item_title, item_poster, links_list):
+                srv_links = {
+                    'vidhide': [],
+                    'streamwish': [],
+                    'filemoon': [],
+                    'voe': [],
+                    'download': []
+                }
+                for link in links_list:
+                    url = link.get('link', '') if isinstance(link, dict) else str(link)
+                    srv = (link.get('server', '') if isinstance(link, dict) else '').lower()
+                    ltype = link.get('link_type', '') if isinstance(link, dict) else ''
+                    
+                    if 'vidhide' in srv: srv_links['vidhide'].append(url)
+                    elif 'streamwish' in srv: srv_links['streamwish'].append(url)
+                    elif 'filemoon' in srv: srv_links['filemoon'].append(url)
+                    elif 'voe' in srv: srv_links['voe'].append(url)
+                    elif 'download' in srv or ltype == 'direct': srv_links['download'].append(url)
+                
+                return [
+                    item_title,
+                    item_poster,
+                    "\n".join(srv_links['vidhide']),
+                    "\n".join(srv_links['streamwish']),
+                    "\n".join(srv_links['filemoon']),
+                    "\n".join(srv_links['voe']),
+                    "\n".join(srv_links['download'])
+                ]
+
             for section, content in results.items():
                 if isinstance(content, dict):
                     for sub_section, links in content.items():
                         if isinstance(links, list):
-                            for link in links:
-                                if isinstance(link, dict):
-                                    writer.writerow([
-                                        title,
-                                        poster,
-                                        section,
-                                        sub_section,
-                                        link.get('server', ''),
-                                        link.get('language', ''),
-                                        link.get('link', '')
-                                    ])
-                                else:
-                                    writer.writerow([title, poster, section, sub_section, '', '', str(link)])
+                            writer.writerow(get_row_data(f"{title} - {section} - {sub_section}", poster, links))
                 elif isinstance(content, list):
-                    for link in content:
-                        if isinstance(link, dict):
-                            writer.writerow([
-                                title,
-                                poster,
-                                section,
-                                '',
-                                link.get('server', ''),
-                                link.get('language', ''),
-                                link.get('link', '')
-                            ])
-                        else:
-                            writer.writerow([title, poster, section, '', '', '', str(link)])
+                    writer.writerow(get_row_data(f"{title} - {section}", poster, content))
         
         output.seek(0)
         return Response(
