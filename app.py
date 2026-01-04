@@ -80,8 +80,11 @@ def get_imdb_id_from_tmdb(tmdb_id, api_key, is_series):
         poster_path = data.get('poster_path')
         poster_url = f"https://image.tmdb.org/t/p/w500{poster_path}" if poster_path else None
         
-        # Priorizar título en español de México si está disponible
-        title = data.get('title') or data.get('name') or data.get('original_title') or data.get('original_name')
+        # Priorizar título en español de México
+        title = data.get('title') or data.get('name')
+        if not title:
+            # Fallback si por alguna razón no vienen los campos estándar
+            title = data.get('original_title') or data.get('original_name')
         
         print(f"--- [DEBUG] Respuesta de TMDB (es-MX): IMDB={imdb_id}, Title={title}, Poster={poster_url} ---")
         return imdb_id, poster_url, title

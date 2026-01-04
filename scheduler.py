@@ -65,9 +65,10 @@ def process_auto_task(task):
     logging.info(f"Starting AUTO extraction for year {task.year} ({task.media_type})")
     try:
         page = task.page or 1
-        url = f"https://api.themoviedb.org/3/discover/{task.media_type}?api_key={TMDB_API_KEY}&primary_release_year={task.year}&year={task.year}&page={page}"
+        # Forzar language=es-MX en el discover
+        url = f"https://api.themoviedb.org/3/discover/{task.media_type}?api_key={TMDB_API_KEY}&primary_release_year={task.year}&year={task.year}&page={page}&language=es-MX"
         if task.media_type == 'series':
-            url = f"https://api.themoviedb.org/3/discover/tv?api_key={TMDB_API_KEY}&first_air_date_year={task.year}&page={page}"
+            url = f"https://api.themoviedb.org/3/discover/tv?api_key={TMDB_API_KEY}&first_air_date_year={task.year}&page={page}&language=es-MX"
             
         response = requests.get(url)
         data = response.json()
@@ -79,7 +80,8 @@ def process_auto_task(task):
 
         for item in results:
             tmdb_id = str(item['id'])
-            title = item.get('title') or item.get('name')
+            # TMDB ya devuelve el título en el idioma solicitado si está disponible
+            title = item.get('title') or item.get('name') or item.get('original_title') or item.get('original_name')
             poster_path = item.get('poster_path')
             poster_url = f"https://image.tmdb.org/t/p/w200{poster_path}" if poster_path else None
             
