@@ -1028,7 +1028,10 @@ def extract():
     # Obtener info básica de TMDB (Posters y Título en es-MX)
     imdb_id_data, poster_url, content_title = None, None, None
     if tmdb_id and TMDB_API_KEY:
+        # Forzamos es-MX para que el título guardado sea en español de México
         imdb_id_data, poster_url, content_title = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
+        if content_title:
+            print(f"--- [DEBUG] Título sincronizado con TMDB (es-MX): {content_title} ---")
 
     if source_site in ['cuevana', 'both'] and cuevana_url:
         try:
@@ -1390,8 +1393,7 @@ def search_tmdb():
                 continue
             
             media_type_result = item.get('media_type', media_type if media_type != 'multi' else 'movie')
-            # Forzamos que si hay un nombre original y un nombre en español, use el de español (name/title)
-            # El parámetro language=es-MX en la URL ya debería traer estos campos traducidos
+            # Forzamos es-MX y priorizamos campos en español
             title = item.get('title') or item.get('name') or item.get('original_title') or item.get('original_name') or 'Sin título'
             year = ''
             
