@@ -7,7 +7,7 @@ class ExtractionTask(db.Model):
     media_type = db.Column(db.String(20), nullable=False) # 'movie' or 'series'
     status = db.Column(db.String(20), default='pending') # 'pending', 'in_progress', 'completed', 'failed'
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, on_update=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     last_error = db.Column(db.Text)
     
     # For series

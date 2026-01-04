@@ -1508,36 +1508,37 @@ async def extract_direct_link_anti_detect(embed_url: str, server_name: str) -> d
         await scraper.close()
 
 
-@app.route('/extract_direct_antidetect', methods=['POST'])
-def extract_direct_antidetect():
-    """
-    Extrae el enlace directo usando anti-deteccion avanzada con Playwright.
-    Bypass para sitios con protecciones anti-bot extremas.
-    """
-    print("\n========= NUEVA PETICION DE EXTRACCION CON ANTI-DETECCION =========")
+@app.route('/enqueue_extraction', methods=['POST'])
+def enqueue_extraction():
+    tmdb_id = request.form.get('tmdb_id')
+    media_type = request.form.get('type', 'movie')
+    season = request.form.get('season')
+    episode = request.form.get('episode')
     
-    embed_url = request.form.get('embed_url')
-    server_name = request.form.get('server_name', 'unknown')
+    if not tmdb_id:
+        return jsonify({'status': 'error', 'message': 'TMDB ID is required'})
     
-    print(f"--- [DEBUG] Usando ANTI-DETECTION mode para: {embed_url} ---")
+    task = models.ExtractionTask(
+        tmdb_id=tmdb_id,
+        media_type=media_type,
+        season=int(season) if season else None,
+        episode=int(episode) if episode else None,
+        status='pending'
+    )
+    db.session.add(task)
+    db.session.commit()
     
-    if not embed_url:
-        return jsonify({'status': 'error', 'message': 'URL del embed es obligatoria.'})
-    
-    try:
-        result = asyncio.run(extract_direct_link_anti_detect(embed_url, server_name))
-        print(f"--- [DEBUG] Resultado anti-detection: {result} ---")
-        return jsonify(result)
-    
-    except Exception as e:
-        print(f"--- [DEBUG] ERROR en anti-detection: {e} ---")
-        return jsonify({
-            'status': 'error',
-            'message': f'Error en anti-detection: {str(e)}',
-            'server': server_name
-        })
-    finally:
-        print("========= FIN DE PETICION ANTI-DETECTION =========\n")
+    return jsonify({'status': 'success', 'task_id': task.id})
+
+@app.route('/task_status/<int:task_id>', methods=['GET'])
+def task_status(task_id):
+    task = models.ExtractionTask.query.get_or_404(task_id)
+    return jsonify({
+        'status': task.status,
+        'tmdb_id': task.tmdb_id,
+        'results': task.results,
+        'error': task.last_error
+    })
 
 
 if __name__ == '__main__':

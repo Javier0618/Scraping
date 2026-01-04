@@ -1991,5 +1991,63 @@
     });
 </script>
 
+    <div class="mt-4" style="background: white; padding: 2rem; border-radius: 24px; margin-top: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        <h3 style="color: #1f2937; margin-bottom: 1rem;">Extracción en Segundo Plano (Procesos Largos)</h3>
+        <form id="enqueueForm">
+            <div class="form-group">
+                <input type="text" name="tmdb_id" placeholder="TMDB ID" class="form-control">
+            </div>
+            <div class="form-group">
+                <select name="type" class="form-control">
+                    <option value="movie">Película</option>
+                    <option value="series">Serie</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Encolar Extracción</button>
+        </form>
+        <div id="queueStatus" class="mt-4 p-3 border rounded" style="display:none; background: #f9fafb;"></div>
+    </div>
+    
+    <script>
+        document.getElementById('enqueueForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const statusDiv = document.getElementById('queueStatus');
+            statusDiv.style.display = 'block';
+            statusDiv.innerHTML = '<div class="loading">Enviando tarea...</div>';
+            
+            const formData = new FormData(e.target);
+            try {
+                const res = await fetch('/enqueue_extraction', {method: 'POST', body: formData});
+                const data = await res.json();
+                if(data.status === 'success') {
+                    statusDiv.innerHTML = `<strong>Tarea encolada!</strong> ID: ${data.task_id}<br>Estado: <span id="taskState">pending</span>`;
+                    pollStatus(data.task_id);
+                } else {
+                    statusDiv.innerHTML = `<div class="error">Error: ${data.message}</div>`;
+                }
+            } catch (err) {
+                statusDiv.innerHTML = `<div class="error">Error de red</div>`;
+            }
+        };
+
+        async function pollStatus(taskId) {
+            try {
+                const res = await fetch(`/task_status/${taskId}`);
+                const data = await res.json();
+                const stateSpan = document.getElementById('taskState');
+                if (stateSpan) stateSpan.innerText = data.status;
+                
+                if(data.status === 'pending' || data.status === 'in_progress') {
+                    setTimeout(() => pollStatus(taskId), 5000);
+                } else if (data.status === 'completed') {
+                    document.getElementById('queueStatus').innerHTML += `<div class="mt-2 text-success">¡Extracción completada!</div>`;
+                } else if (data.status === 'failed') {
+                    document.getElementById('queueStatus').innerHTML += `<div class="mt-2 text-danger">Error: ${data.error}</div>`;
+                }
+            } catch (err) {
+                console.error("Polling error", err);
+            }
+        }
+    </script>
 </body>
 </html>
