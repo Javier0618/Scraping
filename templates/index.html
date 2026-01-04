@@ -2049,20 +2049,47 @@
                 }
                 let html = '<div class="list-group">';
                 tasks.forEach(task => {
+                    if (task.is_auto && task.status === 'in_progress') return; // Skip master tasks in list
+                    
                     html += `
-                        <div class="list-group-item">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>${task.media_type.toUpperCase()}: ${task.tmdb_id}</strong>
-                                    <span class="badge bg-${task.status === 'completed' ? 'success' : task.status === 'failed' ? 'danger' : 'info'} ms-2">${task.status}</span>
+                        <div class="list-group-item" style="padding: 1.5rem; border-bottom: 1px solid #eee;">
+                            <div class="d-flex" style="display: flex; gap: 1.5rem; align-items: start;">
+                                ${task.poster_url ? `<img src="${task.poster_url}" style="width: 80px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">` : '<div style="width: 80px; height: 120px; background: #eee; border-radius: 8px;"></div>'}
+                                <div style="flex: 1;">
+                                    <div class="d-flex justify-content-between align-items-center" style="display: flex; justify-content: space-between;">
+                                        <div>
+                                            <h4 style="margin: 0; color: #1f2937;">${task.title || (task.media_type.toUpperCase() + ': ' + task.tmdb_id)}</h4>
+                                            <span class="badge bg-${task.status === 'completed' ? 'success' : task.status === 'failed' ? 'danger' : 'info'}" 
+                                                  style="font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 20px; color: white; background: ${task.status === 'completed' ? '#10b981' : task.status === 'failed' ? '#ef4444' : '#3b82f6'};">
+                                                ${task.status}
+                                            </span>
+                                        </div>
+                                        <small class="text-muted">${new Date(task.created_at).toLocaleString()}</small>
+                                    </div>
+                                    
+                                    <div id="results-${task.id}" style="margin-top: 1rem; display: none; background: #f9fafb; padding: 1rem; border-radius: 12px; border: 1px solid #e5e7eb;">
+                                        <h5 style="margin-bottom: 0.5rem; font-size: 0.9rem; color: #4b5563;">Enlaces Extraídos:</h5>
+                                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                            ${task.results ? task.results.map(r => `
+                                                <div style="background: white; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+                                                    <span><strong>[${r.server}]</strong> ${r.language}</span>
+                                                    <a href="${r.link}" target="_blank" style="color: #7c3aed; text-decoration: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${r.link}</a>
+                                                </div>
+                                            `).join('') : '<p style="font-size: 0.85rem; color: #9ca3af;">No se encontraron enlaces.</p>'}
+                                        </div>
+                                    </div>
+
+                                    ${task.status === 'completed' ? `
+                                        <div class="mt-2" style="margin-top: 0.75rem;">
+                                            <button class="btn btn-sm btn-outline-primary" 
+                                                    style="background: transparent; border: 1px solid #7c3aed; color: #7c3aed; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; transition: all 0.2s;"
+                                                    onclick="toggleResults(${task.id})">
+                                                Ver Enlaces (${task.results ? task.results.length : 0})
+                                            </button>
+                                        </div>
+                                    ` : ''}
                                 </div>
-                                <small class="text-muted">${new Date(task.created_at).toLocaleString()}</small>
                             </div>
-                            ${task.results ? `
-                                <div class="mt-2">
-                                    <button class="btn btn-sm btn-outline-primary" onclick='showTaskResults(${JSON.stringify(task.results).replace(/'/g, "&apos;")})'>Ver Enlaces (${task.results.length})</button>
-                                </div>
-                            ` : ''}
                         </div>
                     `;
                 });
@@ -2073,13 +2100,12 @@
             }
         }
         
-        function showTaskResults(results) {
-            let message = "Enlaces encontrados:\n\n";
-            results.forEach(r => {
-                message += `[${r.server}] ${r.language}: ${r.link}\n\n`;
-            });
-            alert(message);
+        function toggleResults(taskId) {
+            const el = document.getElementById(`results-${taskId}`);
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
         }
+        
+        // Remove old showTaskResults function
         
         loadHistory();
         setInterval(loadHistory, 30000);

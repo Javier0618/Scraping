@@ -15,6 +15,7 @@ class ExtractionTask(db.Model):
     is_auto = db.Column(db.Boolean, default=False)
     year = db.Column(db.Integer)
     page = db.Column(db.Integer, default=1)
+    poster_url = db.Column(db.Text)
     
     # For series
     season = db.Column(db.Integer)

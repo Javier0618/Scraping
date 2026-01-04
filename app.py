@@ -1540,6 +1540,8 @@ def list_tasks():
     return jsonify([{
         'id': t.id,
         'tmdb_id': t.tmdb_id,
+        'title': t.title,
+        'poster_url': t.poster_url,
         'media_type': t.media_type,
         'status': t.status,
         'created_at': t.created_at.isoformat(),

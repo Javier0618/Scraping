@@ -80,11 +80,14 @@ def process_auto_task(task):
         for item in results:
             tmdb_id = str(item['id'])
             title = item.get('title') or item.get('name')
+            poster_path = item.get('poster_path')
+            poster_url = f"https://image.tmdb.org/t/p/w200{poster_path}" if poster_path else None
             
             # Create a sub-task for each item to show in history
             sub_task = ExtractionTask(
                 tmdb_id=tmdb_id,
                 title=title,
+                poster_url=poster_url,
                 media_type=task.media_type,
                 status='pending',
                 is_auto=False
