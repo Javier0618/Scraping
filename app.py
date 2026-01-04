@@ -945,61 +945,59 @@ def export_csv():
             from models import ExtractionTask, ScrapedLink
             tasks = ExtractionTask.query.order_by(ExtractionTask.created_at.desc()).all()
             
-            headers = ['Título', 'Fecha', 'Póster', 'Sección', 'Episodio', 'Servidor', 'Idioma', 'Enlace']
+            headers = ['Título', 'Fecha', 'URL Póster', 'Servidor', 'Idioma', 'Enlace']
             writer.writerow(headers)
             
             for task in tasks:
                 links = ScrapedLink.query.filter_by(task_id=task.id).all()
                 if not links:
-                    writer.writerow([task.title, task.created_at, task.poster_url, '', '', '', '', ''])
+                    writer.writerow([task.title, task.created_at, task.poster_url, '', '', ''])
                 else:
                     for link in links:
                         writer.writerow([
                             task.title, 
                             task.created_at, 
                             task.poster_url,
-                            link.section_name or '',
-                            link.episode_name or '',
                             link.server or '',
                             link.language or '',
                             link.url or ''
                         ])
         else:
             # Exportar datos específicos enviados por el frontend
-            max_links = 0
-            for section, content in results.items():
-                if isinstance(content, dict):
-                    for sub_section, links in content.items():
-                        if isinstance(links, list):
-                            max_links = max(max_links, len(links))
-                elif isinstance(content, list):
-                    max_links = max(max_links, len(content))
-            
-            headers = ['Título', 'Imagen']
-            for i in range(1, max_links + 1):
-                headers.append(f'Enlace {i}')
+            headers = ['Título', 'URL Póster', 'Sección', 'Subsección', 'Servidor', 'Idioma', 'Enlace']
             writer.writerow(headers)
             
             for section, content in results.items():
                 if isinstance(content, dict):
                     for sub_section, links in content.items():
-                        row = [f"{title} - {section} - {sub_section}", poster]
                         if isinstance(links, list):
-                            # links puede ser lista de dicts o strings
                             for link in links:
                                 if isinstance(link, dict):
-                                    row.append(link.get('link', ''))
+                                    writer.writerow([
+                                        title,
+                                        poster,
+                                        section,
+                                        sub_section,
+                                        link.get('server', ''),
+                                        link.get('language', ''),
+                                        link.get('link', '')
+                                    ])
                                 else:
-                                    row.append(str(link))
-                        writer.writerow(row)
+                                    writer.writerow([title, poster, section, sub_section, '', '', str(link)])
                 elif isinstance(content, list):
-                    row = [f"{title} - {section}", poster]
                     for link in content:
                         if isinstance(link, dict):
-                            row.append(link.get('link', ''))
+                            writer.writerow([
+                                title,
+                                poster,
+                                section,
+                                '',
+                                link.get('server', ''),
+                                link.get('language', ''),
+                                link.get('link', '')
+                            ])
                         else:
-                            row.append(str(link))
-                    writer.writerow(row)
+                            writer.writerow([title, poster, section, '', '', '', str(link)])
         
         output.seek(0)
         return Response(

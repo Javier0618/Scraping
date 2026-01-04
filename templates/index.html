@@ -2168,7 +2168,10 @@
     <div class="mt-4" style="background: white; padding: 2rem; border-radius: 24px; margin-top: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
             <h3 style="color: #1f2937; margin: 0;">Historial de Extracciones</h3>
-            <button onclick="clearHistoryTasks()" style="width: auto; background: #dc2626; padding: 0.5rem 1rem; font-size: 0.9rem; margin: 0; border-radius: 8px; color: white; border: none; cursor: pointer;">Borrar Todo</button>
+            <div style="display: flex; gap: 0.5rem;">
+                <button onclick="exportHistoryCSV()" style="width: auto; background: #10b981; padding: 0.5rem 1rem; font-size: 0.9rem; margin: 0; border-radius: 8px; color: white; border: none; cursor: pointer;">Exportar CSV</button>
+                <button onclick="clearHistoryTasks()" style="width: auto; background: #dc2626; padding: 0.5rem 1rem; font-size: 0.9rem; margin: 0; border-radius: 8px; color: white; border: none; cursor: pointer;">Borrar Todo</button>
+            </div>
         </div>
         <div id="tasksHistory" class="mt-2">
             <div class="loading">Cargando historial...</div>
@@ -2187,6 +2190,33 @@
                     loadHistory();
                 } else {
                     alert('Error: ' + data.message);
+                }
+            } catch (err) {
+                alert('Error de conexión');
+            }
+        }
+
+        async function exportHistoryCSV() {
+            try {
+                const res = await fetch('/export_csv', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({}) // Enviar vacío para exportar todo el historial
+                });
+                
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'historial_extracciones.csv';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                } else {
+                    const data = await res.json();
+                    alert('Error: ' + (data.message || 'Error al exportar'));
                 }
             } catch (err) {
                 alert('Error de conexión');
