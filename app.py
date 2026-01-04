@@ -923,6 +923,57 @@ def search_cuevana():
     finally:
         scraper.close_driver()
 
+@app.route('/export_csv', methods=['POST'])
+def export_csv():
+    import csv
+    import io
+    from flask import Response
+    try:
+        data = request.json
+        results = data.get('results', {})
+        title = data.get('title', 'Extraccion')
+        poster = data.get('poster', '')
+        
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Determinar el máximo número de enlaces para las cabeceras
+        max_links = 0
+        for section, content in results.items():
+            if isinstance(content, dict):
+                for sub_section, links in content.items():
+                    if isinstance(links, list):
+                        max_links = max(max_links, len(links))
+            elif isinstance(content, list):
+                max_links = max(max_links, len(content))
+        
+        headers = ['Título', 'Imagen']
+        for i in range(1, max_links + 1):
+            headers.append(f'Enlace {i}')
+        writer.writerow(headers)
+        
+        # Escribir filas
+        for section, content in results.items():
+            if isinstance(content, dict):
+                for sub_section, links in content.items():
+                    row = [f"{title} - {section} - {sub_section}", poster]
+                    if isinstance(links, list):
+                        row.extend(links)
+                    writer.writerow(row)
+            elif isinstance(content, list):
+                row = [f"{title} - {section}", poster]
+                row.extend(content)
+                writer.writerow(row)
+        
+        output.seek(0)
+        return Response(
+            output.getvalue(),
+            mimetype="text/csv",
+            headers={"Content-disposition": f"attachment; filename={title}.csv"}
+        )
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)})
+
 @app.route('/extract', methods=['POST'])
 def extract():
     global stop_extraction_flag

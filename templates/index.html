@@ -1345,13 +1345,22 @@
             } else if (data.status === 'success') {
                 let html = '';
                 
+                // Guardar datos para exportación CSV
+                window.lastExtractionData = data;
+
                 if (data.poster) {
                     html += `
                         <div class="result-block" style="display: flex; align-items: flex-start; gap: 1.5rem; background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);">
                             <img src="${data.poster}" alt="Poster" style="width: 150px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);">
-                            <div>
-                                <h2 style="margin: 0; color: #7c3aed; font-size: 1.8rem;">${data.title || 'Resultados'}</h2>
-                                <p style="color: #6b7280; margin-top: 0.5rem;">Extracción completada con éxito</p>
+                            <div style="flex: 1;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                                    <h2 style="margin: 0; color: #7c3aed; font-size: 1.8rem;">${data.title || 'Resultados'}</h2>
+                                    <button onclick="exportToCSV()" style="width: auto; margin: 0; padding: 0.6rem 1.2rem; background: #059669; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem; border-radius: 8px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        Descargar CSV
+                                    </button>
+                                </div>
+                                <p style="color: #6b7280; margin-top: 0.5rem;">Extracción completada con éxito. Los títulos se han sincronizado con TMDB (es-MX).</p>
                             </div>
                         </div>
                     `;
@@ -1396,6 +1405,45 @@
         }
     });
     
+    function exportToCSV() {
+        if (!window.lastExtractionData) {
+            alert('No hay datos para exportar');
+            return;
+        }
+        
+        const data = {
+            results: window.lastExtractionData.data,
+            title: window.lastExtractionData.title,
+            poster: window.lastExtractionData.poster
+        };
+        
+        fetch('/export_csv', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => {
+            if (response.ok) return response.blob();
+            throw new Error('Error al generar CSV');
+        })
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${data.title || 'extraccion'}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Error al exportar CSV: ' + err.message);
+        });
+    }
+
     function renderResults(data) {
         let html = '';
         
