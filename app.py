@@ -10,19 +10,33 @@ from selenium.webdriver.chrome.options import Options
 import requests
 import json
 import time
-from flask import Flask, request, jsonify, render_template
-from urllib.parse import urlparse
-import re
-import threading
-import subprocess
 import os
-import asyncio
+import logging
+from flask import Flask, request, jsonify, render_template
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-from scrapers.cuevana_scraper import CuevanaScraper
-from scrapers.embed69_scraper import Embed69Scraper
-from anti_detect_scraper import AntiDetectScraper
+class Base(DeclarativeBase):
+    pass
 
+db = SQLAlchemy(model_class=Base)
 app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET")
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+}
+db.init_app(app)
+
+with app.app_context():
+    import models
+    db.create_all()
+
+logging.basicConfig(level=logging.DEBUG)
 
 cuevana_scraper = None
 embed69_scraper = None
@@ -981,6 +995,8 @@ def extract():
         unavailable_seasons = []
 
         if is_series:
+            tmdb_id = tmdb_id # Ensure it's available in scope
+            TMDB_API_KEY = '32e5e53999e380a0291d66fb304153fe'
             series_data = get_series_info_from_tmdb(tmdb_id, TMDB_API_KEY)
             if not series_data:
                 return jsonify({'status': 'error', 'message': 'No se pudo obtener la información de los episodios.'})
@@ -1451,9 +1467,14 @@ async def extract_direct_link_anti_detect(embed_url: str, server_name: str) -> d
             
             video_type = 'mp4' if '.mp4' in best_url.lower() else 'm3u8'
             
-            cookies = await scraper.context.cookies()
-            referer = scraper.page.url
-            origin = f"{urlparse(embed_url).scheme}://{urlparse(embed_url).netloc}"
+            if best_video:
+                cookies = await scraper.context.cookies()
+                referer = scraper.page.url
+                origin = f"{urlparse(embed_url).scheme}://{urlparse(embed_url).netloc}"
+            else:
+                cookies = []
+                referer = embed_url
+                origin = f"{urlparse(embed_url).scheme}://{urlparse(embed_url).netloc}"
             
             return {
                 'status': 'success',

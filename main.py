@@ -1,6 +1,6 @@
-def main():
-    print("Hello from repl-nix-workspace!")
-
+from app import app
+from scheduler import start_worker
 
 if __name__ == "__main__":
-    main()
+    start_worker()
+    app.run(host="0.0.0.0", port=5000)
