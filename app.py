@@ -1530,6 +1530,18 @@ def enqueue_extraction():
     
     return jsonify({'status': 'success', 'task_id': task.id})
 
+@app.route('/tasks', methods=['GET'])
+def list_tasks():
+    tasks = models.ExtractionTask.query.order_by(models.ExtractionTask.created_at.desc()).all()
+    return jsonify([{
+        'id': t.id,
+        'tmdb_id': t.tmdb_id,
+        'media_type': t.media_type,
+        'status': t.status,
+        'created_at': t.created_at.isoformat(),
+        'results': t.results
+    } for t in tasks])
+
 @app.route('/task_status/<int:task_id>', methods=['GET'])
 def task_status(task_id):
     task = models.ExtractionTask.query.get_or_404(task_id)

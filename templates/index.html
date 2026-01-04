@@ -2008,7 +2008,60 @@
         <div id="queueStatus" class="mt-4 p-3 border rounded" style="display:none; background: #f9fafb;"></div>
     </div>
     
+    <div class="mt-4" style="background: white; padding: 2rem; border-radius: 24px; margin-top: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+        <h3 style="color: #1f2937; margin-bottom: 1rem;">Historial de Extracciones</h3>
+        <div id="tasksHistory" class="mt-2">
+            <div class="loading">Cargando historial...</div>
+        </div>
+    </div>
+    
     <script>
+        async function loadHistory() {
+            try {
+                const res = await fetch('/tasks');
+                const tasks = await res.json();
+                const historyDiv = document.getElementById('tasksHistory');
+                if (tasks.length === 0) {
+                    historyDiv.innerHTML = '<p class="text-muted">No hay extracciones previas.</p>';
+                    return;
+                }
+                let html = '<div class="list-group">';
+                tasks.forEach(task => {
+                    html += `
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>${task.media_type.toUpperCase()}: ${task.tmdb_id}</strong>
+                                    <span class="badge bg-${task.status === 'completed' ? 'success' : task.status === 'failed' ? 'danger' : 'info'} ms-2">${task.status}</span>
+                                </div>
+                                <small class="text-muted">${new Date(task.created_at).toLocaleString()}</small>
+                            </div>
+                            ${task.results ? `
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-primary" onclick='showTaskResults(${JSON.stringify(task.results).replace(/'/g, "&apos;")})'>Ver Enlaces (${task.results.length})</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                historyDiv.innerHTML = html;
+            } catch (err) {
+                console.error("History error", err);
+            }
+        }
+        
+        function showTaskResults(results) {
+            let message = "Enlaces encontrados:\n\n";
+            results.forEach(r => {
+                message += `[${r.server}] ${r.language}: ${r.link}\n\n`;
+            });
+            alert(message);
+        }
+        
+        loadHistory();
+        setInterval(loadHistory, 30000);
+
         document.getElementById('enqueueForm').onsubmit = async (e) => {
             e.preventDefault();
             const statusDiv = document.getElementById('queueStatus');
@@ -2022,6 +2075,7 @@
                 if(data.status === 'success') {
                     statusDiv.innerHTML = `<strong>Tarea encolada!</strong> ID: ${data.task_id}<br>Estado: <span id="taskState">pending</span>`;
                     pollStatus(data.task_id);
+                    loadHistory();
                 } else {
                     statusDiv.innerHTML = `<div class="error">Error: ${data.message}</div>`;
                 }
