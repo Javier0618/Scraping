@@ -995,8 +995,12 @@ def extract():
         unavailable_seasons = []
 
         if is_series:
-            tmdb_id = tmdb_id # Ensure it's available in scope
-            TMDB_API_KEY = '32e5e53999e380a0291d66fb304153fe'
+            # Re-ensure tmdb_id and TMDB_API_KEY are in scope for the background task if needed
+            # For now, fixing the immediate scope issue in the route
+            if 'tmdb_id' not in locals():
+                tmdb_id = request.form.get('tmdb_id')
+            if 'TMDB_API_KEY' not in locals():
+                TMDB_API_KEY = '32e5e53999e380a0291d66fb304153fe'
             series_data = get_series_info_from_tmdb(tmdb_id, TMDB_API_KEY)
             if not series_data:
                 return jsonify({'status': 'error', 'message': 'No se pudo obtener la información de los episodios.'})
@@ -1467,7 +1471,7 @@ async def extract_direct_link_anti_detect(embed_url: str, server_name: str) -> d
             
             video_type = 'mp4' if '.mp4' in best_url.lower() else 'm3u8'
             
-            if best_video:
+            if 'best_url' in locals() and best_url:
                 cookies = await scraper.context.cookies()
                 referer = scraper.page.url
                 origin = f"{urlparse(embed_url).scheme}://{urlparse(embed_url).netloc}"
