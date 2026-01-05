@@ -17,6 +17,8 @@ from dotenv import load_dotenv
 # Cargar variables de entorno desde .env si existe (para ejecución local)
 load_dotenv()
 
+from scrapers.cuevana_scraper import CuevanaScraper
+from scrapers.embed69_scraper import Embed69Scraper
 from flask import Flask, request, jsonify, render_template
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
