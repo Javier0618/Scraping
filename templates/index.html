@@ -1477,12 +1477,13 @@
             btn.style.color = '#6b7280';
             btn.style.borderBottomColor = 'transparent';
             btn.style.fontWeight = '400';
+            btn.style.boxShadow = 'none';
+            btn.style.background = 'transparent';
         });
 
         // Activar el contenido seleccionado
-        // Mapeamos los IDs viejos y nuevos
-        let targetId = tabId === 'extract' ? 'extract-tab' : 'tmdbTab';
-        if (tabId === 'tmdb') targetId = 'tmdbTab';
+        let targetId = tabId + 'Tab';
+        if (tabId === 'extract') targetId = 'extract-tab';
         
         const activeTab = document.getElementById(targetId);
         if (activeTab) {
@@ -1509,8 +1510,9 @@
             if (data.status === 'success') {
                 localStorage.removeItem('extraction_history');
                 alert(data.message);
-                if (document.getElementById('history-tab').classList.contains('active')) {
-                    location.reload();
+                const historyList = document.getElementById('history-list');
+                if (historyList) {
+                    historyList.innerHTML = '<p style="text-align: center; color: #6b7280;">Historial borrado.</p>';
                 }
             } else {
                 alert('Error: ' + data.message);
@@ -1518,6 +1520,8 @@
         })
         .catch(err => alert('Error de conexión'));
     }
+
+    function renderResults(data) {
         let html = '';
         
         for (const [seasonKey, seasonData] of Object.entries(data)) {
