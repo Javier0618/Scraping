@@ -21,17 +21,18 @@ def get_imdb_id(tmdb_id, is_series):
 def process_task(task):
     logging.info(f"Starting actual extraction for {task.tmdb_id} ({task.media_type})")
     try:
-        from app import create_standard_driver
+        from app import create_standard_driver, supabase, get_imdb_id_from_tmdb
         driver = create_standard_driver()
         
         is_series = task.media_type == 'series'
-        imdb_id = get_imdb_id(task.tmdb_id, is_series)
+        
+        # Obtener metadatos completos de TMDB para asegurar consistencia
+        imdb_id, poster_url, content_title, backdrop_url, description = get_imdb_id_from_tmdb(task.tmdb_id, TMDB_API_KEY, is_series)
         
         results = []
         if imdb_id:
             scraper = Embed69Scraper()
             if is_series:
-                # Basic implementation: extract specific episode or first season
                 season = task.season or 1
                 episode = task.episode or 1
                 links = scraper.extract_series_links(imdb_id, season, episode)
@@ -49,6 +50,56 @@ def process_task(task):
                     )
                     db.session.add(scraped)
                     results.append(link)
+                
+                # GUARDADO EN SUPABASE (Lógica sincronizada con app.py)
+                if supabase and content_title:
+                    try:
+                        links_dict = {}
+                        for link in links:
+                            srv_name = link.get('server', '').lower()
+                            srv_url = link.get('link', '')
+                            if srv_name: links_dict[srv_name] = srv_url
+
+                        if is_series:
+                            # Guardar Episodio de Serie
+                            existing = supabase.table("series").select("id").eq("id_tmdb", str(task.tmdb_id)).eq("temporada", season).eq("episodio", episode).execute()
+                            data_to_save = {
+                                "titulo": content_title,
+                                "id_tmdb": str(task.tmdb_id),
+                                "temporada": season,
+                                "episodio": episode,
+                                "vidhide": links_dict.get("vidhide"),
+                                "streamwish": links_dict.get("streamwish"),
+                                "filemoon": links_dict.get("filemoon"),
+                                "voe": links_dict.get("voe"),
+                                "poster": poster_url,
+                                "backdrop": backdrop_url,
+                                "descripcion": description
+                            }
+                            if not existing.data:
+                                supabase.table("series").insert(data_to_save).execute()
+                            else:
+                                supabase.table("series").update(data_to_save).eq("id", existing.data[0]['id']).execute()
+                        else:
+                            # Guardar Película
+                            existing = supabase.table("peliculas").select("id").eq("id_tmdb", str(task.tmdb_id)).execute()
+                            data_to_save = {
+                                "titulo": content_title,
+                                "id_tmdb": str(task.tmdb_id),
+                                "poster": poster_url,
+                                "backdrop": backdrop_url,
+                                "descripcion": description,
+                                "vidhide": links_dict.get("vidhide"),
+                                "streamwish": links_dict.get("streamwish"),
+                                "filemoon": links_dict.get("filemoon"),
+                                "voe": links_dict.get("voe")
+                            }
+                            if not existing.data:
+                                supabase.table("peliculas").insert(data_to_save).execute()
+                            else:
+                                supabase.table("peliculas").update(data_to_save).eq("id", existing.data[0]['id']).execute()
+                    except Exception as e:
+                        logging.error(f"Error saving to Supabase in auto mode: {e}")
         
         task.results = results
         task.status = 'completed'

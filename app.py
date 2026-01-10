@@ -1131,13 +1131,18 @@ def extract():
         # Guardar en Supabase si es película y no es extracción específica de serie
         if supabase and not is_series:
             try:
+                # Intentar guardar/actualizar película en Supabase
                 existing = supabase.table("peliculas").select("id").eq("id_tmdb", str(tmdb_id)).execute()
                 if not existing.data:
-                    # Aquí solo guardamos metadatos iniciales, los links se actualizan después si se desea
-                    # o se guardan al final de la extracción. Por ahora, guardamos lo que tenemos.
-                    pass
+                    supabase.table("peliculas").insert({
+                        "titulo": content_title,
+                        "id_tmdb": str(tmdb_id),
+                        "poster": poster_url,
+                        "backdrop": backdrop_url,
+                        "descripcion": description
+                    }).execute()
             except Exception as e:
-                print(f"--- [DEBUG] Error Supabase: {e} ---")
+                print(f"--- [DEBUG] Error Supabase Película: {e} ---")
 
     if source_site in ['cuevana', 'both'] and cuevana_url:
         try:
