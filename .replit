@@ -44,3 +44,5 @@ run = ["gunicorn", "--bind", "0.0.0.0:5000", "main:app"]
 [userenv.shared]
 PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true"
 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
+SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR0ZHZseHZrbmtpZnJ2bnFpdXBjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgwNTE4NzcsImV4cCI6MjA4MzYyNzg3N30.Zw1pjwh8wXUUEspkjtkB_LsyssQ4qi8xAB01peuM1HM"
+SUPABASE_URL = "https://ttdvlxvknkifrvnqiupc.supabase.co"
