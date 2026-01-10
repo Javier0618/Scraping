@@ -98,14 +98,15 @@ def get_imdb_id_from_tmdb(tmdb_id, api_key, is_series):
             # Fallback si por alguna razón no vienen los campos estándar
             title = data.get('original_title') or data.get('original_name')
         
-        print(f"--- [DEBUG] Respuesta de TMDB (es-MX): IMDB={imdb_id}, Title={title}, Poster={poster_url} ---")
         backdrop_path = data.get('backdrop_path')
         backdrop_url = f"https://image.tmdb.org/t/p/original{backdrop_path}" if backdrop_path else None
         description = data.get('overview', '')
+        
+        print(f"--- [DEBUG] Respuesta de TMDB (es-MX): IMDB={imdb_id}, Title={title}, Poster={poster_url} ---")
         return imdb_id, poster_url, title, backdrop_url, description
     except requests.exceptions.RequestException as e:
         print(f"--- [DEBUG] ERROR consultando TMDB: {e} ---")
-        return None, None, None
+        return None, None, None, None, None
 
 def get_series_info_from_tmdb(tmdb_id, api_key):
     print(f"--- [DEBUG] Buscando info de episodios para TMDB ID: {tmdb_id} ---")
@@ -1077,6 +1078,12 @@ def clear_history():
         db.session.rollback()
         return jsonify({'status': 'error', 'message': str(e)})
 
+def process_links_by_server(links):
+    """Agrupa los enlaces por servidor"""
+    if not links:
+        return []
+    return links
+
 @app.route('/extract', methods=['POST'])
 def extract():
     global stop_extraction_flag
@@ -1611,6 +1618,7 @@ def extract():
                     'message': 'Esta película no está disponible para extraer enlaces.'
                 })
             
+            processed_links = process_links_by_server(links)
             final_results["Película"] = processed_links
             
             # Guardar Película en Supabase
@@ -1618,13 +1626,8 @@ def extract():
                 try:
                     existing = supabase.table("peliculas").select("id").eq("id_tmdb", str(tmdb_id)).execute()
                     if not existing.data:
-                        links_flat = []
-                        if isinstance(processed_links, list): links_flat = processed_links
-                        elif isinstance(processed_links, dict):
-                            for srv in processed_links.values(): links_flat.extend(srv)
-                        
                         links_dict = {}
-                        for link in links_flat:
+                        for link in (links if isinstance(links, list) else []):
                             srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
                             srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
                             if srv_name: links_dict[srv_name] = srv_url
