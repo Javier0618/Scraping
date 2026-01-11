@@ -21,7 +21,7 @@ def get_imdb_id(tmdb_id, is_series):
 def process_task(task):
     logging.info(f"Starting actual extraction for {task.tmdb_id} ({task.media_type})")
     try:
-        from app import create_standard_driver, supabase, get_imdb_id_from_tmdb
+        from app import create_standard_driver, supabase, get_imdb_id_from_tmdb, get_series_info_from_tmdb
         driver = create_standard_driver()
         
         is_series = task.media_type == 'series'
@@ -29,45 +29,55 @@ def process_task(task):
         # Obtener metadatos completos de TMDB para asegurar consistencia
         imdb_id, poster_url, content_title, backdrop_url, description = get_imdb_id_from_tmdb(task.tmdb_id, TMDB_API_KEY, is_series)
         
-        results = []
-        if imdb_id:
-            scraper = Embed69Scraper()
-            if is_series:
-                season = task.season or 1
-                episode = task.episode or 1
-                links = scraper.extract_series_links(imdb_id, season, episode)
-            else:
-                links = scraper.extract_movie_links(imdb_id)
-            
-            if links:
-                for link in links:
-                    scraped = ScrapedLink(
-                        task_id=task.id,
-                        server=link['server'],
-                        url=link['link'],
-                        link_type=link['link_type'],
-                        language=link['language']
-                    )
-                    db.session.add(scraped)
-                    results.append(link)
-                
-                # GUARDADO EN SUPABASE (Lógica sincronizada con app.py)
-                if supabase and content_title:
-                    try:
-                        links_dict = {}
-                        for link in links:
-                            srv_name = link.get('server', '').lower()
-                            srv_url = link.get('link', '')
-                            if srv_name: links_dict[srv_name] = srv_url
+        if not imdb_id:
+            task.status = 'failed'
+            task.last_error = "No IMDB ID found"
+            return
 
-                        if is_series:
-                            # Guardar Episodio de Serie
-                            existing = supabase.table("series").select("id").eq("id_tmdb", str(task.tmdb_id)).eq("temporada", season).eq("episodio", episode).execute()
+        scraper = Embed69Scraper()
+        
+        if is_series:
+            # Si es una subtarea de auto_task, extraemos la serie COMPLETA
+            # a menos que ya tenga temporada/episodio definidos
+            if task.season and task.episode:
+                episodes_to_process = [(task.season, task.episode)]
+            else:
+                series_info = get_series_info_from_tmdb(task.tmdb_id, TMDB_API_KEY)
+                if not series_info:
+                    task.status = 'failed'
+                    task.last_error = "Could not get series structure"
+                    return
+                episodes_to_process = []
+                for s_info in series_info:
+                    for ep_num in range(1, s_info['episodes'] + 1):
+                        episodes_to_process.append((s_info['season'], ep_num))
+            
+            total_results = []
+            for s_num, e_num in episodes_to_process:
+                logging.info(f"Extracting {content_title} {s_num}x{e_num}")
+                links = scraper.extract_series_links(imdb_id, s_num, e_num)
+                if links:
+                    for link in links:
+                        scraped = ScrapedLink(
+                            task_id=task.id,
+                            server=link['server'],
+                            url=link['link'],
+                            link_type=link['link_type'],
+                            language=link['language']
+                        )
+                        db.session.add(scraped)
+                        total_results.append(link)
+                    
+                    # Guardar en Supabase por cada episodio
+                    if supabase and content_title:
+                        try:
+                            links_dict = {l.get('server', '').lower(): l.get('link', '') for l in links if l.get('server')}
+                            existing = supabase.table("series").select("id").eq("id_tmdb", str(task.tmdb_id)).eq("temporada", s_num).eq("episodio", e_num).execute()
                             data_to_save = {
                                 "titulo": content_title,
                                 "id_tmdb": str(task.tmdb_id),
-                                "temporada": season,
-                                "episodio": episode,
+                                "temporada": s_num,
+                                "episodio": e_num,
                                 "vidhide": links_dict.get("vidhide"),
                                 "streamwish": links_dict.get("streamwish"),
                                 "filemoon": links_dict.get("filemoon"),
@@ -80,28 +90,47 @@ def process_task(task):
                                 supabase.table("series").insert(data_to_save).execute()
                             else:
                                 supabase.table("series").update(data_to_save).eq("id", existing.data[0]['id']).execute()
+                        except Exception as e:
+                            logging.error(f"Error saving series episode {s_num}x{e_num} to Supabase: {e}")
+                time.sleep(1) # Be nice to servers
+            task.results = total_results
+        else:
+            # Proceso normal para películas
+            links = scraper.extract_movie_links(imdb_id)
+            if links:
+                for link in links:
+                    scraped = ScrapedLink(
+                        task_id=task.id,
+                        server=link['server'],
+                        url=link['link'],
+                        link_type=link['link_type'],
+                        language=link['language']
+                    )
+                    db.session.add(scraped)
+                
+                if supabase and content_title:
+                    try:
+                        links_dict = {l.get('server', '').lower(): l.get('link', '') for l in links if l.get('server')}
+                        existing = supabase.table("peliculas").select("id").eq("id_tmdb", str(task.tmdb_id)).execute()
+                        data_to_save = {
+                            "titulo": content_title,
+                            "id_tmdb": str(task.tmdb_id),
+                            "poster": poster_url,
+                            "backdrop": backdrop_url,
+                            "descripcion": description,
+                            "vidhide": links_dict.get("vidhide"),
+                            "streamwish": links_dict.get("streamwish"),
+                            "filemoon": links_dict.get("filemoon"),
+                            "voe": links_dict.get("voe")
+                        }
+                        if not existing.data:
+                            supabase.table("peliculas").insert(data_to_save).execute()
                         else:
-                            # Guardar Película
-                            existing = supabase.table("peliculas").select("id").eq("id_tmdb", str(task.tmdb_id)).execute()
-                            data_to_save = {
-                                "titulo": content_title,
-                                "id_tmdb": str(task.tmdb_id),
-                                "poster": poster_url,
-                                "backdrop": backdrop_url,
-                                "descripcion": description,
-                                "vidhide": links_dict.get("vidhide"),
-                                "streamwish": links_dict.get("streamwish"),
-                                "filemoon": links_dict.get("filemoon"),
-                                "voe": links_dict.get("voe")
-                            }
-                            if not existing.data:
-                                supabase.table("peliculas").insert(data_to_save).execute()
-                            else:
-                                supabase.table("peliculas").update(data_to_save).eq("id", existing.data[0]['id']).execute()
+                            supabase.table("peliculas").update(data_to_save).eq("id", existing.data[0]['id']).execute()
                     except Exception as e:
-                        logging.error(f"Error saving to Supabase in auto mode: {e}")
+                        logging.error(f"Error saving movie to Supabase: {e}")
+            task.results = links
         
-        task.results = results
         task.status = 'completed'
         logging.info(f"Extraction completed for {task.tmdb_id} with {len(results)} links")
     except Exception as e:
