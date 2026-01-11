@@ -163,14 +163,14 @@ def process_auto_task(task):
             # TMDB ya devuelve el título en el idioma solicitado si está disponible
             title = item.get('title') or item.get('name') or item.get('original_title') or item.get('original_name')
             poster_path = item.get('poster_path')
-            poster_url = f"https://image.tmdb.org/t/p/w200{poster_path}" if poster_path else None
+            poster_url = f"https://image.tmdb.org/t/p/w500{poster_path}" if poster_path else None
             
             # Create a sub-task for each item to show in history
             sub_task = ExtractionTask(
                 tmdb_id=tmdb_id,
                 title=title,
                 poster_url=poster_url,
-                media_type=task.media_type,
+                media_type='series' if task.media_type == 'series' else 'movie',
                 status='pending',
                 is_auto=False
             )
