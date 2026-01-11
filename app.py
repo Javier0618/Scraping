@@ -75,7 +75,7 @@ def get_chromium_paths():
         print(f"--- [DEBUG] Error obteniendo rutas de Chrome: {e} ---")
         return None, None
 
-stop_extraction_flag = False
+stop_extraction_flag = True
 
 def get_imdb_id_from_tmdb(tmdb_id, api_key, is_series):
     print(f"--- [DEBUG] Buscando IMDB ID y Poster para TMDB ID: {tmdb_id} (Es serie: {is_series}) ---")
@@ -781,7 +781,7 @@ def index():
 def extract_cuevana():
     """Endpoint para extraer enlaces desde Cuevana"""
     global stop_extraction_flag
-    stop_extraction_flag = False
+    stop_extraction_flag = True
     
     print("\n========= NUEVA PETICIÓN DE EXTRACCIÓN (CUEVANA) =========")
     
@@ -1087,7 +1087,7 @@ def process_links_by_server(links):
 @app.route('/extract', methods=['POST'])
 def extract():
     global stop_extraction_flag
-    stop_extraction_flag = False
+    stop_extraction_flag = True
     
     print("\n========= NUEVA PETICIÓN DE EXTRACCIÓN =========")
     tmdb_id = request.form.get('tmdb_id')
