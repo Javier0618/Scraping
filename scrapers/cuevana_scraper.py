@@ -65,10 +65,11 @@ class CuevanaScraper(BaseScraper):
         return self.identify_server(url)
     
     def identify_server_from_cyberlocker(self, cyberlocker):
-        cyberlocker = cyberlocker.lower().strip()
+        cyberlocker = str(cyberlocker).lower().strip()
         server_aliases = {
             'streamwish': 'streamwish',
             'vidhide': 'vidhide', 
+            'vidhidepro': 'vidhide',
             'filemoon': 'filemoon',
             'voesx': 'voe',
             'voe': 'voe',
@@ -217,7 +218,14 @@ class CuevanaScraper(BaseScraper):
         try:
             driver = self.init_driver()
             driver.get(url)
-            time.sleep(5)
+            # Tiempo optimizado para bypass de protecciones
+            time.sleep(15)
+            
+            # Verificar redirecciones o retos
+            current_url = driver.current_url
+            if any(x in current_url for x in ["checkpoint", "verify", "challenge"]):
+                print(f"--- [DEBUG] Cuevana: Reto detectado, esperando... ---")
+                time.sleep(8)
             
             page_source = driver.page_source
             
@@ -288,15 +296,16 @@ class CuevanaScraper(BaseScraper):
         if slug_or_id.startswith('http'):
             base = slug_or_id
         elif '/' in slug_or_id:
-            # Si el slug ya contiene el ID (ej: 1418/la-teoria-del-big-bang)
             base = f"{self.base_url}/serie/{slug_or_id}" if not slug_or_id.startswith('serie/') else f"{self.base_url}/{slug_or_id}"
         else:
             base = f"{self.base_url}/serie/{slug_or_id}"
         
         if season is not None and episode is not None:
-            # Estructura proporcionada: https://www.cuevana.is/serie/1418/la-teoria-del-big-bang/temporada/1/episodio/1
+            # Forzamos eliminación de ceros iniciales
+            s = str(int(season))
+            e = str(int(episode))
             if 'episodio' not in base.lower():
-                return f"{base}/temporada/{season}/episodio/{episode}"
+                return f"{base}/temporada/{s}/episodio/{e}"
             return base
         return base
     

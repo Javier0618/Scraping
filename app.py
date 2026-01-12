@@ -145,13 +145,34 @@ def create_driver_with_logging():
     print(f"--- [DEBUG] Chromium: {chromium_path}, ChromeDriver: {chromedriver_path} ---")
     
     options = Options()
+    # Configuración de bajo consumo para evitar crashes
     options.add_argument('--headless=new')
     options.add_argument('--disable-gpu')
     options.add_argument('--no-sandbox')
     options.add_argument('--disable-dev-shm-usage')
-    options.add_argument('--disable-web-security')
-    options.add_argument('--allow-running-insecure-content')
-    options.add_argument('--disable-features=IsolateOrigins,site-per-process')
+    options.add_argument('--disable-software-rasterizer')
+    options.add_argument('--shm-size=1gb')
+    options.add_argument('--disable-extensions')
+    options.add_argument('--blink-settings=imagesEnabled=false')
+    options.add_argument('--disable-background-networking')
+    options.add_argument('--disable-background-timer-throttling')
+    options.add_argument('--disable-backgrounding-occluded-windows')
+    options.add_argument('--disable-breakpad')
+    options.add_argument('--disable-client-side-phishing-detection')
+    options.add_argument('--disable-default-apps')
+    options.add_argument('--disable-dev-shm-usage')
+    options.add_argument('--disable-features=Translate,SafeBrowsing,PasswordGeneration,InterestFeedV2')
+    options.add_argument('--disable-hang-monitor')
+    options.add_argument('--disable-ipc-flooding-protection')
+    options.add_argument('--disable-popup-blocking')
+    options.add_argument('--disable-prompt-on-repost')
+    options.add_argument('--disable-renderer-backgrounding')
+    options.add_argument('--disable-sync')
+    options.add_argument('--metrics-recording-only')
+    options.add_argument('--no-first-run')
+    options.add_argument('--no-pings')
+    options.add_argument('--password-store=basic')
+    options.add_argument('--use-mock-keychain')
     options.add_argument('--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
     
     if chromium_path:
@@ -165,7 +186,7 @@ def create_driver_with_logging():
     else:
         driver = webdriver.Chrome(options=options)
     
-    driver.set_page_load_timeout(60)
+    driver.set_page_load_timeout(45)
     return driver
 
 def create_standard_driver():
@@ -177,6 +198,11 @@ def create_standard_driver():
     options.add_argument('--disable-gpu')
     options.add_argument('--no-sandbox')
     options.add_argument('--disable-dev-shm-usage')
+    options.add_argument('--disable-software-rasterizer')
+    options.add_argument('--shm-size=1gb')
+    options.add_argument('--disable-extensions')
+    options.add_argument('--blink-settings=imagesEnabled=false')
+    options.add_argument('--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
     
     if chromium_path:
         options.binary_location = chromium_path
@@ -187,7 +213,7 @@ def create_standard_driver():
     else:
         driver = webdriver.Chrome(options=options)
     
-    driver.set_page_load_timeout(60)
+    driver.set_page_load_timeout(45)
     return driver
 
 def get_network_requests_from_logs(driver):
@@ -540,19 +566,27 @@ def extract_links_from_page(driver, url, servers_to_extract, video_language='LAT
         for lang_data in encrypted_data:
             current_language = lang_data.get('video_language', '')
             
-            # Normalizar idiomas para comparación
-            lang_norm = current_language.upper() if current_language else ''
-            target_lang_norm = video_language.upper() if video_language else ''
+            # Normalizar idiomas para comparación robusta
+            lang_norm = str(current_language).upper().strip() if current_language else ''
+            target_lang_norm = str(video_language).upper().strip() if video_language else ''
             
-            if video_language and lang_norm != target_lang_norm:
-                # Fallback: si no coincide exactamente, ver si es una variante
-                if target_lang_norm == 'LAT' and lang_norm not in ['LAT', 'LATINO', 'ESPAÑOL LATINO']:
-                    continue
-                if target_lang_norm == 'ESP' and lang_norm not in ['ESP', 'ESPAÑOL', 'CASTELLANO']:
-                    continue
-                if target_lang_norm == 'SUB' and lang_norm not in ['SUB', 'SUBTITULADO', 'EN', 'ENGLISH']:
-                    continue
-                if lang_norm != target_lang_norm: # Default case
+            print(f"--- [DEBUG] Comparando idioma: {lang_norm} vs {target_lang_norm} ---")
+            
+            if video_language:
+                is_match = False
+                if target_lang_norm in ['LAT', 'LATINO']:
+                    if lang_norm in ['LAT', 'LATINO', 'ESPAÑOL LATINO', 'SPANISH LATIN', 'LATIN']:
+                        is_match = True
+                elif target_lang_norm in ['ESP', 'ESPAÑOL', 'CASTELLANO']:
+                    if lang_norm in ['ESP', 'ESPAÑOL', 'CASTELLANO', 'SPANISH', 'CAST']:
+                        is_match = True
+                elif target_lang_norm in ['SUB', 'SUBTITULADO']:
+                    if lang_norm in ['SUB', 'SUBTITULADO', 'EN', 'ENGLISH', 'VOSE']:
+                        is_match = True
+                elif lang_norm == target_lang_norm:
+                    is_match = True
+                
+                if not is_match:
                     continue
             
             for server in lang_data.get('sortedEmbeds', []):
@@ -1249,7 +1283,8 @@ def extract():
                             'message': f'El episodio {episode_num} no existe en la temporada {season_num}.'
                         })
                     
-                    episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x{episode_num:02d}/"
+                    # Formato 1x1, 1x2, etc. sin ceros iniciales
+                    episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x{episode_num}/"
                     links = extract_links_from_page(driver, episode_url, server_to_extract, video_language)
                     
                     if links is None:
@@ -1299,7 +1334,8 @@ def extract():
                         })
                     
                     season_episodes = {}
-                    first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x01/"
+                    # Sin ceros iniciales
+                    first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x1/"
                     first_episode_links = extract_links_from_page(driver, first_episode_url, server_to_extract, video_language)
                     
                     if first_episode_links is None:
@@ -1363,7 +1399,8 @@ def extract():
                         season_num = season_info['season']
                         episode_count = season_info['episodes']
                         
-                        first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x01/"
+                        # Sin ceros iniciales
+                        first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x1/"
                         first_episode_links = extract_links_from_page(driver, first_episode_url, server_to_extract, video_language)
                         
                         if first_episode_links is None:
@@ -1464,7 +1501,8 @@ def extract():
                         'message': f'La temporada {season_num} no existe en TMDB.'
                     })
                 
-                first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x01/"
+                # Sin ceros iniciales
+                first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x1/"
                 first_episode_links = extract_links_from_page(driver, first_episode_url, server_to_extract, video_language)
                 
                 if first_episode_links is None:
@@ -1512,7 +1550,8 @@ def extract():
                             'data': final_results
                         })
                     
-                    episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x{ep_num:02d}/"
+                    # Sin ceros iniciales
+                    episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x{ep_num}/"
                     links = extract_links_from_page(driver, episode_url, server_to_extract, video_language)
                     ep_links = process_links_by_server(links) if links else []
                     season_episodes[f"Episodio {ep_num}"] = ep_links
@@ -1574,7 +1613,8 @@ def extract():
                                 'data': final_results
                             })
                         
-                        first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x01/"
+                        # Sin ceros iniciales
+                        first_episode_url = f"https://embed69.org/f/{imdb_id}-{season_num}x1/"
                         first_episode_links = extract_links_from_page(driver, first_episode_url, server_to_extract, video_language)
                         
                         if first_episode_links is None:

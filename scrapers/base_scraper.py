@@ -45,13 +45,19 @@ class BaseScraper(ABC):
         chromium_path, chromedriver_path = self.get_chromium_paths()
         
         options = Options()
+        # Configuración de bajo consumo para Replit
         options.add_argument('--headless=new')
         options.add_argument('--disable-gpu')
         options.add_argument('--no-sandbox')
         options.add_argument('--disable-dev-shm-usage')
-        options.add_argument('--disable-web-security')
-        options.add_argument('--allow-running-insecure-content')
-        options.add_argument('--disable-features=IsolateOrigins,site-per-process')
+        options.add_argument('--disable-software-rasterizer')
+        options.add_argument('--shm-size=1gb')
+        options.add_argument('--disable-extensions')
+        options.add_argument('--blink-settings=imagesEnabled=false')
+        options.add_argument('--disable-background-networking')
+        options.add_argument('--disable-default-apps')
+        options.add_argument('--no-first-run')
+        options.add_argument('--no-pings')
         options.add_argument('--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
         
         if chromium_path:
@@ -66,7 +72,7 @@ class BaseScraper(ABC):
         else:
             driver = webdriver.Chrome(options=options)
         
-        driver.set_page_load_timeout(60)
+        driver.set_page_load_timeout(45)
         return driver
     
     def init_driver(self, with_logging=False):

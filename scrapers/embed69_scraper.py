@@ -16,7 +16,10 @@ class Embed69Scraper(BaseScraper):
         return f"{self.base_url}/f/{imdb_id}/"
     
     def build_series_url(self, imdb_id, season, episode):
-        return f"{self.base_url}/f/{imdb_id}-{season}x{episode}/"
+        # Aseguramos formato 1x1 sin ceros iniciales
+        s = str(int(season))
+        e = str(int(episode))
+        return f"{self.base_url}/f/{imdb_id}-{s}x{e}/"
     
     def extract_from_url(self, url, servers_to_extract=None, video_language='LAT'):
         print(f"--- [DEBUG] Embed69: Extrayendo de {url} (Idioma: {video_language}) ---")
@@ -25,7 +28,15 @@ class Embed69Scraper(BaseScraper):
         try:
             driver = self.init_driver()
             driver.get(url)
-            wait = WebDriverWait(driver, 20)
+            # Espera optimizada para scripts de descifrado
+            time.sleep(15)
+            wait = WebDriverWait(driver, 45)
+            
+            # Verificación del objeto de datos
+            data_link_exists = driver.execute_script("return typeof dataLink !== 'undefined';")
+            if not data_link_exists:
+                time.sleep(8)
+                data_link_exists = driver.execute_script("return typeof dataLink !== 'undefined';")
             
             try:
                 page_source = driver.page_source.lower()
