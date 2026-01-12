@@ -132,7 +132,7 @@ def process_task(task):
             task.results = links
         
         task.status = 'completed'
-        logging.info(f"Extraction completed for {task.tmdb_id} with {len(results)} links")
+        logging.info(f"Extraction completed for {task.tmdb_id}")
     except Exception as e:
         logging.error(f"Extraction failed: {e}")
         task.status = 'failed'
@@ -159,13 +159,13 @@ def process_auto_task(task):
             return
 
         for item in results:
-            from app import stop_auto_extraction_flag
-            if stop_auto_extraction_flag:
+            import app as app_module
+            if app_module.stop_auto_extraction_flag:
                 logging.info("Auto extraction stopped by user")
                 task.status = 'cancelled'
                 # Reset the flag for future extractions
-                import app as app_module
                 app_module.stop_auto_extraction_flag = False
+                db.session.commit()
                 return
 
             tmdb_id = str(item['id'])

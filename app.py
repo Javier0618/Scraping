@@ -12,6 +12,9 @@ import json
 import time
 import os
 import logging
+import subprocess
+import re
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 from supabase import create_client, Client
 
@@ -1971,12 +1974,16 @@ async def extract_direct_link_anti_detect(embed_url: str, server_name: str) -> d
 
 @app.route('/enqueue_extraction', methods=['POST'])
 def enqueue_extraction():
+    global stop_auto_extraction_flag
     tmdb_id = request.form.get('tmdb_id')
     media_type = request.form.get('type', 'movie')
     season = request.form.get('season')
     episode = request.form.get('episode')
     is_auto = request.form.get('is_auto') == 'true'
     year = request.form.get('year')
+    
+    if is_auto:
+        stop_auto_extraction_flag = False
     
     if not is_auto and not tmdb_id:
         return jsonify({'status': 'error', 'message': 'TMDB ID is required for individual extraction'})
