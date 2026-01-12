@@ -25,8 +25,10 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
 
+import asyncio
 from scrapers.cuevana_scraper import CuevanaScraper
 from scrapers.embed69_scraper import Embed69Scraper
+from anti_detect_scraper import AntiDetectScraper
 from flask import Flask, request, jsonify, render_template
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
@@ -930,7 +932,12 @@ def extract_cuevana():
         if is_series:
             if extraction_mode == 'full_series':
                 print(f"--- [DEBUG] Cuevana: Extrayendo SERIE COMPLETA para {cuevana_url} ---")
-                series_data = get_series_info_from_tmdb(tmdb_id, TMDB_API_KEY)
+                
+                # Obtener tmdb_id y TMDB_API_KEY del formulario o variables locales
+                t_id = request.form.get('tmdb_id')
+                api_key = '32e5e53999e380a0291d66fb304153fe'
+                
+                series_data = get_series_info_from_tmdb(t_id, api_key)
                 if not series_data:
                     return jsonify({'status': 'error', 'message': 'No se pudo obtener la estructura de la serie desde TMDB.'})
                 
@@ -945,8 +952,19 @@ def extract_cuevana():
                         # Convertir el formato del scraper al formato que espera el frontend
                         processed_season = {}
                         for ep_key, ep_val in season_links.items():
-                            links = ep_val.get('links', [])
-                            processed_season[ep_key] = process_links_by_server(links)
+                            links_ep = ep_val.get('links', [])
+                            processed_season[ep_key] = process_links_by_server(links_ep)
+                            
+                            # Extraer número de episodio de ep_key (ej: "Episodio 1")
+                            try:
+                                ep_num = int(re.search(r'(\d+)', ep_key).group(1))
+                                # Intentar obtener metadatos si no están disponibles
+                                save_to_supabase_media(
+                                    t_id, 'series',
+                                    {'titulo': content_title, 'poster': poster_url, 'backdrop': backdrop_url, 'descripcion': description},
+                                    links_ep, season_num, ep_num
+                                )
+                            except: pass
                         final_results[f"Temporada {season_num}"] = processed_season
                 return jsonify({'status': 'success', 'data': final_results})
 
@@ -1560,30 +1578,11 @@ def extract():
                         season_episodes["Episodio 1"] = ep1_links
 
                         # Guardar Episodio 1 en Supabase (range)
-                        if supabase and content_title and first_episode_links:
-                            try:
-                                existing = supabase.table("series").select("id").eq("id_tmdb", str(tmdb_id)).eq("temporada", season_num).eq("episodio", 1).execute()
-                                if not existing.data:
-                                    links_dict = {}
-                                    for link in (first_episode_links if isinstance(first_episode_links, list) else []):
-                                        srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
-                                        srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
-                                        if srv_name: links_dict[srv_name] = srv_url
-                                    
-                                    supabase.table("series").insert({
-                                        "titulo": content_title,
-                                        "id_tmdb": str(tmdb_id),
-                                        "temporada": season_num,
-                                        "episodio": 1,
-                                        "vidhide": links_dict.get("vidhide"),
-                                        "streamwish": links_dict.get("streamwish"),
-                                        "filemoon": links_dict.get("filemoon"),
-                                        "voe": links_dict.get("voe"),
-                                        "poster": poster_url,
-                                        "backdrop": backdrop_url,
-                                        "descripcion": description
-                                    }).execute()
-                            except: pass
+                        save_to_supabase_media(
+                            tmdb_id, 'series',
+                            {'titulo': content_title, 'poster': poster_url, 'backdrop': backdrop_url, 'descripcion': description},
+                            ep1_links, season_num, 1
+                        )
                         
                         for ep_num in range(2, season_info['episodes'] + 1):
                             if stop_extraction_flag:
@@ -1600,39 +1599,12 @@ def extract():
                             season_episodes[f"Episodio {ep_num}"] = ep_links
 
                             # Guardar Episodio en Supabase (range loop)
-                            if supabase and content_title and links:
-                                try:
-                                    # Intentar obtener los metadatos si no están disponibles
-                                    if not poster_url or not backdrop_url or not description:
-                                        _, poster_url, _, backdrop_url, description = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
-
-                                    links_dict = {}
-                                    for link in (links if isinstance(links, list) else []):
-                                        srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
-                                        srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
-                                        if srv_name: links_dict[srv_name] = srv_url
-                                    
-                                    data_to_save = {
-                                        "titulo": content_title,
-                                        "id_tmdb": str(tmdb_id),
-                                        "temporada": season_num,
-                                        "episodio": ep_num,
-                                        "vidhide": links_dict.get("vidhide"),
-                                        "streamwish": links_dict.get("streamwish"),
-                                        "filemoon": links_dict.get("filemoon"),
-                                        "voe": links_dict.get("voe"),
-                                        "poster": poster_url,
-                                        "backdrop": backdrop_url,
-                                        "descripcion": description
-                                    }
-                                    
-                                    existing_res = supabase.table("series").select("id").eq("id_tmdb", str(tmdb_id)).eq("temporada", season_num).eq("episodio", ep_num).execute()
-                                    if not existing_res.data:
-                                        supabase.table("series").insert(data_to_save).execute()
-                                    else:
-                                        supabase.table("series").update(data_to_save).eq("id", existing_res.data[0]['id']).execute()
-                                except Exception as e:
-                                    print(f"--- [DEBUG] Error Supabase Serie Range Loop: {e} ---")
+                            if ep_links:
+                                save_to_supabase_media(
+                                    tmdb_id, 'series',
+                                    {'titulo': content_title, 'poster': poster_url, 'backdrop': backdrop_url, 'descripcion': description},
+                                    ep_links, season_num, ep_num
+                                )
                             time.sleep(1)
                         final_results[f"Temporada {season_num}"] = season_episodes
         else:
