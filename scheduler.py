@@ -159,6 +159,15 @@ def process_auto_task(task):
             return
 
         for item in results:
+            from app import stop_auto_extraction_flag
+            if stop_auto_extraction_flag:
+                logging.info("Auto extraction stopped by user")
+                task.status = 'cancelled'
+                # Reset the flag for future extractions
+                import app as app_module
+                app_module.stop_auto_extraction_flag = False
+                return
+
             tmdb_id = str(item['id'])
             # TMDB ya devuelve el título en el idioma solicitado si está disponible
             title = item.get('title') or item.get('name') or item.get('original_title') or item.get('original_name')

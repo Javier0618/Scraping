@@ -76,6 +76,13 @@ def get_chromium_paths():
         return None, None
 
 stop_extraction_flag = False
+stop_auto_extraction_flag = False
+
+@app.route('/stop_auto_extraction', methods=['POST'])
+def stop_auto_extraction():
+    global stop_auto_extraction_flag
+    stop_auto_extraction_flag = True
+    return jsonify({"status": "success", "message": "Extraction stopping..."})
 
 def get_imdb_id_from_tmdb(tmdb_id, api_key, is_series):
     print(f"--- [DEBUG] Buscando IMDB ID y Poster para TMDB ID: {tmdb_id} (Es serie: {is_series}) ---")
