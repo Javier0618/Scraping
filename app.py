@@ -540,8 +540,20 @@ def extract_links_from_page(driver, url, servers_to_extract, video_language='LAT
         for lang_data in encrypted_data:
             current_language = lang_data.get('video_language', '')
             
-            if video_language and current_language != video_language:
-                continue
+            # Normalizar idiomas para comparación
+            lang_norm = current_language.upper() if current_language else ''
+            target_lang_norm = video_language.upper() if video_language else ''
+            
+            if video_language and lang_norm != target_lang_norm:
+                # Fallback: si no coincide exactamente, ver si es una variante
+                if target_lang_norm == 'LAT' and lang_norm not in ['LAT', 'LATINO', 'ESPAÑOL LATINO']:
+                    continue
+                if target_lang_norm == 'ESP' and lang_norm not in ['ESP', 'ESPAÑOL', 'CASTELLANO']:
+                    continue
+                if target_lang_norm == 'SUB' and lang_norm not in ['SUB', 'SUBTITULADO', 'EN', 'ENGLISH']:
+                    continue
+                if lang_norm != target_lang_norm: # Default case
+                    continue
             
             for server in lang_data.get('sortedEmbeds', []):
                 server_name = server.get('servername', '').lower()

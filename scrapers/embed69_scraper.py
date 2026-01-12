@@ -16,7 +16,7 @@ class Embed69Scraper(BaseScraper):
         return f"{self.base_url}/f/{imdb_id}/"
     
     def build_series_url(self, imdb_id, season, episode):
-        return f"{self.base_url}/f/{imdb_id}-{season}x{episode:02d}/"
+        return f"{self.base_url}/f/{imdb_id}-{season}x{episode}/"
     
     def extract_from_url(self, url, servers_to_extract=None, video_language='LAT'):
         print(f"--- [DEBUG] Embed69: Extrayendo de {url} (Idioma: {video_language}) ---")
