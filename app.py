@@ -1276,6 +1276,39 @@ def extract():
                                 }).execute()
                         except Exception as e:
                             print(f"--- [DEBUG] Error Supabase Serie: {e} ---")
+
+                    # Guardar en base de datos local (Serie - Episodio Especifico)
+                    try:
+                        from models import ExtractionTask, ScrapedLink
+                        new_task = ExtractionTask(
+                            tmdb_id=tmdb_id,
+                            title=f"{content_title} - T{season_num}E{episode_num}",
+                            poster_url=poster_url,
+                            media_type='series',
+                            season=season_num,
+                            episode=episode_num,
+                            status='completed',
+                            is_auto=False,
+                            results=final_results
+                        )
+                        db.session.add(new_task)
+                        db.session.commit()
+                        
+                        if isinstance(processed_links, list):
+                            for link_item in processed_links:
+                                if isinstance(link_item, dict):
+                                    scraped = ScrapedLink(
+                                        task_id=new_task.id,
+                                        server=link_item.get('server'),
+                                        url=link_item.get('link'),
+                                        link_type=link_item.get('link_type', 'embed'),
+                                        language=link_item.get('language')
+                                    )
+                                    db.session.add(scraped)
+                        db.session.commit()
+                    except Exception as e:
+                        print(f"--- [DEBUG] Error DB Local Serie: {e} ---")
+                        db.session.rollback()
                 elif season_param:
                     season_num = int(season_param)
                     season_info = next((s for s in series_data if s['season'] == season_num), None)
@@ -1301,6 +1334,39 @@ def extract():
                     for ep_num in range(2, season_info['episodes'] + 1):
                         if stop_extraction_flag:
                             final_results[f"Temporada {season_num}"] = season_episodes
+                        
+                        # Guardar Temporada Completa en DB Local
+                        try:
+                            from models import ExtractionTask, ScrapedLink
+                            new_task = ExtractionTask(
+                                tmdb_id=tmdb_id,
+                                title=f"{content_title} - Temporada {season_num}",
+                                poster_url=poster_url,
+                                media_type='series',
+                                season=season_num,
+                                status='completed',
+                                is_auto=False,
+                                results=final_results
+                            )
+                            db.session.add(new_task)
+                            db.session.commit()
+                            
+                            for ep_key, ep_links in season_episodes.items():
+                                if isinstance(ep_links, list):
+                                    for link_item in ep_links:
+                                        if isinstance(link_item, dict):
+                                            scraped = ScrapedLink(
+                                                task_id=new_task.id,
+                                                server=link_item.get('server'),
+                                                url=link_item.get('link'),
+                                                link_type=link_item.get('link_type', 'embed'),
+                                                language=link_item.get('language')
+                                            )
+                                            db.session.add(scraped)
+                            db.session.commit()
+                        except Exception as e:
+                            print(f"--- [DEBUG] Error DB Local Temporada: {e} ---")
+                            db.session.rollback()
                             return jsonify({
                                 'status': 'stopped',
                                 'message': f'Extracción detenida. Se extrajeron {ep_num - 1} episodios.',
@@ -1391,6 +1457,39 @@ def extract():
                         for episode_num in range(2, episode_count + 1):
                             if stop_extraction_flag:
                                 final_results[f"Temporada {season_num}"] = season_episodes
+                        
+                        # Guardar Temporada Completa en DB Local
+                        try:
+                            from models import ExtractionTask, ScrapedLink
+                            new_task = ExtractionTask(
+                                tmdb_id=tmdb_id,
+                                title=f"{content_title} - Temporada {season_num}",
+                                poster_url=poster_url,
+                                media_type='series',
+                                season=season_num,
+                                status='completed',
+                                is_auto=False,
+                                results=final_results
+                            )
+                            db.session.add(new_task)
+                            db.session.commit()
+                            
+                            for ep_key, ep_links in season_episodes.items():
+                                if isinstance(ep_links, list):
+                                    for link_item in ep_links:
+                                        if isinstance(link_item, dict):
+                                            scraped = ScrapedLink(
+                                                task_id=new_task.id,
+                                                server=link_item.get('server'),
+                                                url=link_item.get('link'),
+                                                link_type=link_item.get('link_type', 'embed'),
+                                                language=link_item.get('language')
+                                            )
+                                            db.session.add(scraped)
+                            db.session.commit()
+                        except Exception as e:
+                            print(f"--- [DEBUG] Error DB Local Temporada: {e} ---")
+                            db.session.rollback()
                                 return jsonify({
                                     'status': 'stopped',
                                     'message': f'Extracción detenida en Temporada {season_num}.',
@@ -1429,6 +1528,39 @@ def extract():
                                 except: pass
                             time.sleep(1)
                         final_results[f"Temporada {season_num}"] = season_episodes
+                        
+                        # Guardar Temporada Completa en DB Local
+                        try:
+                            from models import ExtractionTask, ScrapedLink
+                            new_task = ExtractionTask(
+                                tmdb_id=tmdb_id,
+                                title=f"{content_title} - Temporada {season_num}",
+                                poster_url=poster_url,
+                                media_type='series',
+                                season=season_num,
+                                status='completed',
+                                is_auto=False,
+                                results=final_results
+                            )
+                            db.session.add(new_task)
+                            db.session.commit()
+                            
+                            for ep_key, ep_links in season_episodes.items():
+                                if isinstance(ep_links, list):
+                                    for link_item in ep_links:
+                                        if isinstance(link_item, dict):
+                                            scraped = ScrapedLink(
+                                                task_id=new_task.id,
+                                                server=link_item.get('server'),
+                                                url=link_item.get('link'),
+                                                link_type=link_item.get('link_type', 'embed'),
+                                                language=link_item.get('language')
+                                            )
+                                            db.session.add(scraped)
+                            db.session.commit()
+                        except Exception as e:
+                            print(f"--- [DEBUG] Error DB Local Temporada: {e} ---")
+                            db.session.rollback()
                         
             elif extraction_mode == 'full_season':
                 if not season_param:
@@ -1485,6 +1617,39 @@ def extract():
                 for ep_num in range(2, season_info['episodes'] + 1):
                     if stop_extraction_flag:
                         final_results[f"Temporada {season_num}"] = season_episodes
+                        
+                        # Guardar Temporada Completa en DB Local
+                        try:
+                            from models import ExtractionTask, ScrapedLink
+                            new_task = ExtractionTask(
+                                tmdb_id=tmdb_id,
+                                title=f"{content_title} - Temporada {season_num}",
+                                poster_url=poster_url,
+                                media_type='series',
+                                season=season_num,
+                                status='completed',
+                                is_auto=False,
+                                results=final_results
+                            )
+                            db.session.add(new_task)
+                            db.session.commit()
+                            
+                            for ep_key, ep_links in season_episodes.items():
+                                if isinstance(ep_links, list):
+                                    for link_item in ep_links:
+                                        if isinstance(link_item, dict):
+                                            scraped = ScrapedLink(
+                                                task_id=new_task.id,
+                                                server=link_item.get('server'),
+                                                url=link_item.get('link'),
+                                                link_type=link_item.get('link_type', 'embed'),
+                                                language=link_item.get('language')
+                                            )
+                                            db.session.add(scraped)
+                            db.session.commit()
+                        except Exception as e:
+                            print(f"--- [DEBUG] Error DB Local Temporada: {e} ---")
+                            db.session.rollback()
                         return jsonify({
                             'status': 'stopped',
                             'message': f'Extracción detenida.',
@@ -1584,6 +1749,39 @@ def extract():
                         for ep_num in range(2, season_info['episodes'] + 1):
                             if stop_extraction_flag:
                                 final_results[f"Temporada {season_num}"] = season_episodes
+                        
+                        # Guardar Temporada Completa en DB Local
+                        try:
+                            from models import ExtractionTask, ScrapedLink
+                            new_task = ExtractionTask(
+                                tmdb_id=tmdb_id,
+                                title=f"{content_title} - Temporada {season_num}",
+                                poster_url=poster_url,
+                                media_type='series',
+                                season=season_num,
+                                status='completed',
+                                is_auto=False,
+                                results=final_results
+                            )
+                            db.session.add(new_task)
+                            db.session.commit()
+                            
+                            for ep_key, ep_links in season_episodes.items():
+                                if isinstance(ep_links, list):
+                                    for link_item in ep_links:
+                                        if isinstance(link_item, dict):
+                                            scraped = ScrapedLink(
+                                                task_id=new_task.id,
+                                                server=link_item.get('server'),
+                                                url=link_item.get('link'),
+                                                link_type=link_item.get('link_type', 'embed'),
+                                                language=link_item.get('language')
+                                            )
+                                            db.session.add(scraped)
+                            db.session.commit()
+                        except Exception as e:
+                            print(f"--- [DEBUG] Error DB Local Temporada: {e} ---")
+                            db.session.rollback()
                                 return jsonify({
                                     'status': 'stopped',
                                     'message': f'Extracción detenida.',
@@ -1622,6 +1820,39 @@ def extract():
                                 except: pass
                             time.sleep(1)
                         final_results[f"Temporada {season_num}"] = season_episodes
+                        
+                        # Guardar Temporada Completa en DB Local
+                        try:
+                            from models import ExtractionTask, ScrapedLink
+                            new_task = ExtractionTask(
+                                tmdb_id=tmdb_id,
+                                title=f"{content_title} - Temporada {season_num}",
+                                poster_url=poster_url,
+                                media_type='series',
+                                season=season_num,
+                                status='completed',
+                                is_auto=False,
+                                results=final_results
+                            )
+                            db.session.add(new_task)
+                            db.session.commit()
+                            
+                            for ep_key, ep_links in season_episodes.items():
+                                if isinstance(ep_links, list):
+                                    for link_item in ep_links:
+                                        if isinstance(link_item, dict):
+                                            scraped = ScrapedLink(
+                                                task_id=new_task.id,
+                                                server=link_item.get('server'),
+                                                url=link_item.get('link'),
+                                                link_type=link_item.get('link_type', 'embed'),
+                                                language=link_item.get('language')
+                                            )
+                                            db.session.add(scraped)
+                            db.session.commit()
+                        except Exception as e:
+                            print(f"--- [DEBUG] Error DB Local Temporada: {e} ---")
+                            db.session.rollback()
         else:
             print("--- [DEBUG] Modo película ---")
             movie_url = f"https://embed69.org/f/{imdb_id}/"
@@ -1676,6 +1907,40 @@ def extract():
             'poster': poster_url,
             'title': content_title
         }
+
+        # Guardar en base de datos local (Pelicula)
+        if not is_series:
+            try:
+                from models import ExtractionTask, ScrapedLink
+                new_task = ExtractionTask(
+                    tmdb_id=tmdb_id,
+                    title=content_title,
+                    poster_url=poster_url,
+                    media_type='movie',
+                    status='completed',
+                    is_auto=False,
+                    results=final_results
+                )
+                db.session.add(new_task)
+                db.session.commit()
+                
+                # Guardar links individuales
+                for server_key, links_list in final_results.items():
+                    if isinstance(links_list, list):
+                        for link_item in links_list:
+                            if isinstance(link_item, dict):
+                                scraped = ScrapedLink(
+                                    task_id=new_task.id,
+                                    server=link_item.get('server'),
+                                    url=link_item.get('link'),
+                                    link_type=link_item.get('link_type', 'embed'),
+                                    language=link_item.get('language')
+                                )
+                                db.session.add(scraped)
+                db.session.commit()
+            except Exception as e:
+                print(f"--- [DEBUG] Error guardando en DB local: {e} ---")
+                db.session.rollback()
         
         if unavailable_seasons:
             seasons_list = ", ".join([str(s) for s in unavailable_seasons])
