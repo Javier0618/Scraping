@@ -1184,21 +1184,29 @@ def extract():
         if content_title:
             print(f"--- [DEBUG] Título sincronizado con TMDB (es-MX): {content_title} ---")
             
-        # Guardar en Supabase si es película y no es extracción específica de serie
-        if supabase and not is_series:
-            try:
-                # Intentar guardar/actualizar película en Supabase
-                existing = supabase.table("peliculas").select("id").eq("id_tmdb", str(tmdb_id)).execute()
-                if not existing.data:
-                    supabase.table("peliculas").insert({
+            # Guardar en Supabase si es película y no es extracción específica de serie
+            if supabase and not is_series:
+                try:
+                    links_dict = {l.get('server', '').lower(): l.get('link', '') for l in (processed_links if isinstance(processed_links, list) else []) if l.get('server')}
+                    # Intentar guardar/actualizar película en Supabase
+                    existing = supabase.table("peliculas").select("id").eq("id_tmdb", str(tmdb_id)).execute()
+                    data_to_save = {
                         "titulo": content_title,
                         "id_tmdb": str(tmdb_id),
                         "poster": poster_url,
                         "backdrop": backdrop_url,
-                        "descripcion": description
-                    }).execute()
-            except Exception as e:
-                print(f"--- [DEBUG] Error Supabase Película: {e} ---")
+                        "descripcion": description,
+                        "vidhide": links_dict.get("vidhide"),
+                        "streamwish": links_dict.get("streamwish"),
+                        "filemoon": links_dict.get("filemoon"),
+                        "voe": links_dict.get("voe")
+                    }
+                    if not existing.data:
+                        supabase.table("peliculas").insert(data_to_save).execute()
+                    else:
+                        supabase.table("peliculas").update(data_to_save).eq("id", existing.data[0]['id']).execute()
+                except Exception as e:
+                    print(f"--- [DEBUG] Error Supabase Película: {e} ---")
 
     if source_site in ['cuevana', 'both'] and cuevana_url:
         try:
@@ -1301,26 +1309,29 @@ def extract():
                         try:
                             # En series, la clave única suele ser TMDB + Temporada + Episodio
                             existing = supabase.table("series").select("id").eq("id_tmdb", str(tmdb_id)).eq("temporada", season_num).eq("episodio", episode_num).execute()
-                            if not existing.data:
-                                links_dict = {}
-                                for link in (processed_links if isinstance(processed_links, list) else []):
-                                    srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
-                                    srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
-                                    if srv_name: links_dict[srv_name] = srv_url
+                            links_dict = {}
+                            for link in (processed_links if isinstance(processed_links, list) else []):
+                                srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
+                                srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
+                                if srv_name: links_dict[srv_name] = srv_url
 
-                                supabase.table("series").insert({
-                                    "titulo": content_title,
-                                    "id_tmdb": str(tmdb_id),
-                                    "temporada": season_num,
-                                    "episodio": episode_num,
-                                    "vidhide": links_dict.get("vidhide"),
-                                    "streamwish": links_dict.get("streamwish"),
-                                    "filemoon": links_dict.get("filemoon"),
-                                    "voe": links_dict.get("voe"),
-                                    "poster": poster_url,
-                                    "backdrop": backdrop_url,
-                                    "descripcion": description
-                                }).execute()
+                            data_to_save = {
+                                "titulo": content_title,
+                                "id_tmdb": str(tmdb_id),
+                                "temporada": season_num,
+                                "episodio": episode_num,
+                                "vidhide": links_dict.get("vidhide"),
+                                "streamwish": links_dict.get("streamwish"),
+                                "filemoon": links_dict.get("filemoon"),
+                                "voe": links_dict.get("voe"),
+                                "poster": poster_url,
+                                "backdrop": backdrop_url,
+                                "descripcion": description
+                            }
+                            if not existing.data:
+                                supabase.table("series").insert(data_to_save).execute()
+                            else:
+                                supabase.table("series").update(data_to_save).eq("id", existing.data[0]['id']).execute()
                         except Exception as e:
                             print(f"--- [DEBUG] Error Supabase Serie: {e} ---")
                 elif season_param:
@@ -1364,27 +1375,31 @@ def extract():
                         if supabase and content_title and links:
                             try:
                                 existing = supabase.table("series").select("id").eq("id_tmdb", str(tmdb_id)).eq("temporada", season_num).eq("episodio", ep_num).execute()
+                                links_dict = {}
+                                for link in (links if isinstance(links, list) else []):
+                                    srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
+                                    srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
+                                    if srv_name: links_dict[srv_name] = srv_url
+                                
+                                data_to_save = {
+                                    "titulo": content_title,
+                                    "id_tmdb": str(tmdb_id),
+                                    "temporada": season_num,
+                                    "episodio": ep_num,
+                                    "vidhide": links_dict.get("vidhide"),
+                                    "streamwish": links_dict.get("streamwish"),
+                                    "filemoon": links_dict.get("filemoon"),
+                                    "voe": links_dict.get("voe"),
+                                    "poster": poster_url,
+                                    "backdrop": backdrop_url,
+                                    "descripcion": description
+                                }
                                 if not existing.data:
-                                    links_dict = {}
-                                    for link in (links if isinstance(links, list) else []):
-                                        srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
-                                        srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
-                                        if srv_name: links_dict[srv_name] = srv_url
-                                    
-                                    supabase.table("series").insert({
-                                        "titulo": content_title,
-                                        "id_tmdb": str(tmdb_id),
-                                        "temporada": season_num,
-                                        "episodio": ep_num,
-                                        "vidhide": links_dict.get("vidhide"),
-                                        "streamwish": links_dict.get("streamwish"),
-                                        "filemoon": links_dict.get("filemoon"),
-                                        "voe": links_dict.get("voe"),
-                                        "poster": poster_url,
-                                        "backdrop": backdrop_url,
-                                        "descripcion": description
-                                    }).execute()
-                            except: pass
+                                    supabase.table("series").insert(data_to_save).execute()
+                                else:
+                                    supabase.table("series").update(data_to_save).eq("id", existing.data[0]['id']).execute()
+                            except Exception as e:
+                                print(f"--- [DEBUG] Error Supabase Serie Loop: {e} ---")
                         time.sleep(1)
                     final_results[f"Temporada {season_num}"] = season_episodes
                 else:
@@ -1415,27 +1430,31 @@ def extract():
                         if supabase and content_title and first_episode_links:
                             try:
                                 existing = supabase.table("series").select("id").eq("id_tmdb", str(tmdb_id)).eq("temporada", season_num).eq("episodio", 1).execute()
+                                links_dict = {}
+                                for link in (first_episode_links if isinstance(first_episode_links, list) else []):
+                                    srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
+                                    srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
+                                    if srv_name: links_dict[srv_name] = srv_url
+                                
+                                data_to_save = {
+                                    "titulo": content_title,
+                                    "id_tmdb": str(tmdb_id),
+                                    "temporada": season_num,
+                                    "episodio": 1,
+                                    "vidhide": links_dict.get("vidhide"),
+                                    "streamwish": links_dict.get("streamwish"),
+                                    "filemoon": links_dict.get("filemoon"),
+                                    "voe": links_dict.get("voe"),
+                                    "poster": poster_url,
+                                    "backdrop": backdrop_url,
+                                    "descripcion": description
+                                }
                                 if not existing.data:
-                                    links_dict = {}
-                                    for link in (first_episode_links if isinstance(first_episode_links, list) else []):
-                                        srv_name = link.get('server', '').lower() if isinstance(link, dict) else ''
-                                        srv_url = link.get('link', '') if isinstance(link, dict) else str(link)
-                                        if srv_name: links_dict[srv_name] = srv_url
-                                    
-                                    supabase.table("series").insert({
-                                        "titulo": content_title,
-                                        "id_tmdb": str(tmdb_id),
-                                        "temporada": season_num,
-                                        "episodio": 1,
-                                        "vidhide": links_dict.get("vidhide"),
-                                        "streamwish": links_dict.get("streamwish"),
-                                        "filemoon": links_dict.get("filemoon"),
-                                        "voe": links_dict.get("voe"),
-                                        "poster": poster_url,
-                                        "backdrop": backdrop_url,
-                                        "descripcion": description
-                                    }).execute()
-                            except: pass
+                                    supabase.table("series").insert(data_to_save).execute()
+                                else:
+                                    supabase.table("series").update(data_to_save).eq("id", existing.data[0]['id']).execute()
+                            except Exception as e:
+                                print(f"--- [DEBUG] Error Supabase Serie Ep1: {e} ---")
                         
                         for episode_num in range(2, episode_count + 1):
                             if stop_extraction_flag:
