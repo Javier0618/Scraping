@@ -34,6 +34,7 @@ def process_task(task):
             task.last_error = "No IMDB ID found"
             return
 
+        from app import supabase
         scraper = Embed69Scraper()
         
         if is_series:
