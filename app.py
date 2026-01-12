@@ -1707,6 +1707,14 @@ def extract():
             links = extract_links_from_page(driver, movie_url, server_to_extract, video_language)
             
             if links is None:
+                # Si no hay links de Embed69, pero hay de Cuevana, retornar esos
+                if cuevana_results:
+                     return jsonify({
+                        'status': 'success',
+                        'data': cuevana_results,
+                        'poster': poster_url,
+                        'title': content_title
+                    })
                 return jsonify({
                     'status': 'error',
                     'message': 'Esta película no está disponible para extraer enlaces.'
@@ -1715,8 +1723,8 @@ def extract():
             processed_links = process_links_by_server(links)
             final_results["Película"] = processed_links
             
-            # Guardar Película en Supabase
-            if supabase and content_title and links:
+            # Guardar Película en Supabase con los enlaces extraídos
+            if supabase and content_title:
                 try:
                     # Asegurar que tenemos metadatos completos
                     if not poster_url or not backdrop_url or not description:
@@ -1726,12 +1734,11 @@ def extract():
                         description = desc if desc else description
 
                     links_dict = {}
-                    for l_item in (links if isinstance(links, list) else []):
+                    for l_item in (processed_links if isinstance(processed_links, list) else []):
                         srv_name = l_item.get('server', '').lower() if isinstance(l_item, dict) else ''
                         srv_url = l_item.get('link', '') if isinstance(l_item, dict) else str(l_item)
                         if srv_name: 
                             links_dict[srv_name] = srv_url
-                            print(f"--- [DEBUG] Link mapeado: {srv_name} -> {srv_url[:50]}... ---")
 
                     data_to_save = {
                         "titulo": content_title,
@@ -1745,17 +1752,13 @@ def extract():
                         "descripcion": description
                     }
 
-                    print(f"--- [DEBUG] Intentando guardar en Supabase: {data_to_save} ---")
-
                     existing_res = supabase.table("peliculas").select("id").eq("id_tmdb", str(tmdb_id)).execute()
                     if not existing_res.data:
                         supabase.table("peliculas").insert(data_to_save).execute()
-                        print(f"--- [DEBUG] INSERTADO en Supabase (Pelicula): {content_title} ---")
                     else:
                         supabase.table("peliculas").update(data_to_save).eq("id", existing_res.data[0]['id']).execute()
-                        print(f"--- [DEBUG] ACTUALIZADO en Supabase (Pelicula): {content_title} ---")
                 except Exception as e:
-                    print(f"--- [DEBUG] Error Supabase Pelicula: {e} ---")
+                    print(f"--- [DEBUG] Error Supabase Pelicula Links: {e} ---")
 
         print(f"--- [DEBUG] RESULTADO FINAL A ENVIAR: {final_results} ---")
         
