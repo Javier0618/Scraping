@@ -1734,11 +1734,15 @@ def extract():
                         description = desc if desc else description
 
                     links_dict = {}
+                    # Los enlaces están en processed_links que es una lista de diccionarios
                     for l_item in (processed_links if isinstance(processed_links, list) else []):
-                        srv_name = l_item.get('server', '').lower() if isinstance(l_item, dict) else ''
-                        srv_url = l_item.get('link', '') if isinstance(l_item, dict) else str(l_item)
-                        if srv_name: 
-                            links_dict[srv_name] = srv_url
+                        if isinstance(l_item, dict):
+                            # Normalizar nombre del servidor
+                            srv_name = (l_item.get('server') or l_item.get('servername') or '').lower()
+                            srv_url = l_item.get('link', '')
+                            if srv_name and srv_url:
+                                links_dict[srv_name] = srv_url
+                                print(f"--- [DEBUG] Link mapeado para Supabase: {srv_name} -> {srv_url[:50]}... ---")
 
                     data_to_save = {
                         "titulo": content_title,
@@ -1752,11 +1756,15 @@ def extract():
                         "descripcion": description
                     }
 
+                    print(f"--- [DEBUG] Datos a guardar en Supabase: {data_to_save} ---")
+
                     existing_res = supabase.table("peliculas").select("id").eq("id_tmdb", str(tmdb_id)).execute()
                     if not existing_res.data:
                         supabase.table("peliculas").insert(data_to_save).execute()
+                        print(f"--- [DEBUG] INSERTADO en Supabase (Pelicula): {content_title} ---")
                     else:
                         supabase.table("peliculas").update(data_to_save).eq("id", existing_res.data[0]['id']).execute()
+                        print(f"--- [DEBUG] ACTUALIZADO en Supabase (Pelicula): {content_title} ---")
                 except Exception as e:
                     print(f"--- [DEBUG] Error Supabase Pelicula Links: {e} ---")
 
