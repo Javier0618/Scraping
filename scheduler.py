@@ -34,7 +34,6 @@ def process_task(task):
             task.last_error = "No IMDB ID found"
             return
 
-        from app import supabase
         scraper = Embed69Scraper()
         
         if is_series:
@@ -61,10 +60,10 @@ def process_task(task):
                     for link in links:
                         scraped = ScrapedLink(
                             task_id=task.id,
-                            server=link.get('server'),
-                            url=link.get('link'),
-                            link_type=link.get('link_type', 'embed'),
-                            language=link.get('language')
+                            server=link['server'],
+                            url=link['link'],
+                            link_type=link['link_type'],
+                            language=link['language']
                         )
                         db.session.add(scraped)
                         total_results.append(link)
@@ -102,10 +101,10 @@ def process_task(task):
                 for link in links:
                     scraped = ScrapedLink(
                         task_id=task.id,
-                        server=link.get('server'),
-                        url=link.get('link'),
-                        link_type=link.get('link_type', 'embed'),
-                        language=link.get('language')
+                        server=link['server'],
+                        url=link['link'],
+                        link_type=link['link_type'],
+                        language=link['language']
                     )
                     db.session.add(scraped)
                 
