@@ -1664,6 +1664,27 @@ def extract():
 
         print(f"--- [DEBUG] RESULTADO FINAL A ENVIAR: {final_results} ---")
         
+        # Guardar en la base de datos local
+        try:
+            import models
+            task = models.ExtractionTask(
+                tmdb_id=tmdb_id,
+                title=content_title,
+                media_type='series' if is_series else 'movie',
+                status='completed',
+                is_auto=False,
+                poster_url=poster_url,
+                results=final_results,
+                season=int(season_param) if is_series and season_param else None,
+                episode=int(episode_param) if is_series and episode_param else None
+            )
+            db.session.add(task)
+            db.session.commit()
+            print(f"--- [DEBUG] Tarea guardada en DB local con ID: {task.id} ---")
+        except Exception as db_err:
+            print(f"--- [DEBUG] Error guardando en DB local: {db_err} ---")
+            db.session.rollback()
+
         if source_site == 'both' and cuevana_results:
             for key, value in cuevana_results.items():
                 cuevana_key = f"{key} (Cuevana)" if "(Cuevana)" not in key else key
