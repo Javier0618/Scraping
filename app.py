@@ -1239,6 +1239,99 @@ def extract():
     extraction_mode = request.form.get('extraction_mode', 'specific')
     season_param = request.form.get('season', '')
     episode_param = request.form.get('episode', '')
+    
+    # ... (variables de TMDB)
+    TMDB_API_KEY = '32e5e53999e380a0291d66fb304153fe'
+    imdb_id_data, poster_url, content_title, backdrop_url, description = get_imdb_id_from_tmdb(tmdb_id, TMDB_API_KEY, is_series)
+
+    metadata = {
+        'titulo': content_title,
+        'poster': poster_url,
+        'backdrop': backdrop_url,
+        'descripcion': description
+    }
+
+    final_results = {}
+    cuevana_results = {}
+    driver = None
+
+    # --- PARTE 1: EXTRACCIÓN CUEVANA ---
+    if source_site in ['cuevana', 'both'] and cuevana_url:
+        try:
+            scraper_c = get_cuevana_scraper()
+            if is_series:
+                if season_param and episode_param:
+                    links = scraper_c.extract_series_links(cuevana_url, int(season_param), int(episode_param), server_to_extract, video_language)
+                    if links:
+                        cuevana_results[f"Temporada {season_param}"] = {f"Episodio {episode_param}": links}
+                        # GUARDAR EN SUPABASE INMEDIATAMENTE
+                        save_to_supabase_media(tmdb_id, 'series', metadata, links, int(season_param), int(episode_param))
+                else:
+                    # Si es serie pero no hay ep específico, se maneja como película en cuevana a veces
+                    links = scraper_c.extract_movie_links(cuevana_url, server_to_extract, video_language)
+                    if links: cuevana_results["Serie (Cuevana)"] = links
+            else:
+                links = scraper_c.extract_movie_links(cuevana_url, server_to_extract, video_language)
+                if links:
+                    cuevana_results["Película (Cuevana)"] = links
+                    save_to_supabase_media(tmdb_id, 'movie', metadata, links)
+            scraper_c.close_driver()
+        except Exception as e:
+            print(f"Error Cuevana: {e}")
+
+    # --- PARTE 2: EXTRACCIÓN EMBED69 ---
+    if source_site in ['embed69', 'both']:
+        try:
+            imdb_id = imdb_id_data
+            if imdb_id:
+                driver = create_standard_driver()
+                if is_series:
+                    # Lógica de series para Embed69 (Simplificada para el ejemplo)
+                    if season_param and episode_param:
+                        ep_url = f"https://embed69.org/f/{imdb_id}-{season_param}x{episode_param}/"
+                        links = extract_links_from_page(driver, ep_url, server_to_extract, video_language)
+                        if links:
+                            processed = process_links_by_server(links)
+                            final_results[f"Temporada {season_param}"] = {f"Episodio {episode_param}": processed}
+                            save_to_supabase_media(tmdb_id, 'series', metadata, processed, int(season_param), int(episode_param))
+                else:
+                    movie_url = f"https://embed69.org/f/{imdb_id}/"
+                    links = extract_links_from_page(driver, movie_url, server_to_extract, video_language)
+                    if links:
+                        processed = process_links_by_server(links)
+                        final_results["Película"] = processed
+                        save_to_supabase_media(tmdb_id, 'movie', metadata, processed)
+        except Exception as e:
+            print(f"Error Embed69: {e}")
+        finally:
+            if driver: driver.quit()
+
+    # --- PARTE 3: UNIFICAR Y RESPONDER ---
+    # Combinar resultados para la vista del usuario
+    for k, v in cuevana_results.items():
+        final_results[f"{k} (Cuevana)"] = v
+
+    return jsonify({
+        'status': 'success',
+        'data': final_results,
+        'poster': poster_url,
+        'title': content_title
+    })
+def extract():
+    global stop_extraction_flag
+    stop_extraction_flag = False
+    
+    print("\n========= NUEVA PETICIÓN DE EXTRACCIÓN =========")
+    tmdb_id = request.form.get('tmdb_id')
+    is_series = request.form.get('type') == 'series'
+    server_to_extract = request.form.get('server', '')
+    video_language = request.form.get('video_language', 'LAT')
+    source_site = request.form.get('source_site', 'embed69')
+    cuevana_url = request.form.get('cuevana_url', '')
+    
+    extraction_mode = request.form.get('extraction_mode', 'specific')
+    season_param = request.form.get('season', '')
+    episode_param = request.form.get('episode', '')
     season_start = request.form.get('season_start', '')
     season_end = request.form.get('season_end', '')
     
